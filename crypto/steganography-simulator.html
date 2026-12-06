@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Steganografi (00) — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    input[type="range"] {
+      accent-color: #C6FF4A;
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-lg shrink-0 shadow-lg shadow-brand-acc/20">
+          S₀
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-pra-matematika</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              00 · Steganografi
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Steganografi (Pesan Tersembunyi)
+            </h1>
+            <button
+              type="button"
+              @click="showDrawer = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Sebelum manusia mengenal matematika sandi, rahasia disembunyikan di depan mata: mulai dari <strong class="text-brand-tx">kepala kurir yang dicukur (499 SM)</strong> hingga menyisipkan bit rahasia ke dalam <strong class="text-emerald-300">piksel gambar digital (LSB)</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-panel border border-white/10 text-xs font-mono text-emerald-300 shrink-0 self-start sm:self-center">
+        <span>👁️</span>
+        <span>Security by Obscurity</span>
+      </div>
+    </header>
+
+    <!-- Secret Message Input -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+          Pesan Rahasia yang Akan Disembunyikan
+        </label>
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="preset in presets"
+            :key="preset"
+            type="button"
+            @click="secretMessage = preset"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            {{ preset }}
+          </button>
+        </div>
+      </div>
+      <input
+        v-model="secretMessage"
+        type="text"
+        maxlength="64"
+        placeholder="Ketik pesan rahasia..."
+        class="w-full bg-brand-bg rounded-xl px-4 py-3 font-mono text-sm text-brand-acc border border-white/10 focus:outline-none focus:border-brand-acc/60"
+      />
+    </section>
+
+    <!-- Part 1: Histiaeus's Shaved-Head Messenger (3D) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              1. Era Kuno (499 SM) · Kepala Kurir Histiaeus (3D)
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Histiaeus mencukur kepala budaknya, menato pesan di kulit kepala, lalu menunggu rambut tumbuh sebelum mengirimnya. Putar kepala 3D untuk melihat tato di ubun-ubun!
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="hairGrowth = 0"
+            :class="hairGrowth === 0 ? 'bg-brand-acc text-slate-950 border-brand-acc font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            ✂️ Cukur (0%)
+          </button>
+          <button
+            type="button"
+            @click="hairGrowth = 100"
+            :class="hairGrowth === 100 ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            🧑 Tumbuhkan (100%)
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 bg-brand-bg rounded-xl px-4 py-3 border border-white/10">
+        <span class="text-xs font-mono text-brand-mut shrink-0">Pertumbuhan Rambut:</span>
+        <input v-model.number="hairGrowth" type="range" min="0" max="100" class="w-full cursor-pointer" />
+        <span class="text-xs font-mono font-bold text-brand-acc w-12 text-right">{{ hairGrowth }}%</span>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="head3dContainer" class="w-full h-[340px] sm:h-[380px] cursor-grab active:cursor-grabbing"></div>
+        <div class="pointer-events-none absolute top-3 left-3 px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs">
+          <div class="text-[10px] uppercase tracking-wider text-brand-mut">Status Penyamaran</div>
+          <div class="mt-0.5 font-bold" :class="hairGrowth >= 65 ? 'text-emerald-300' : 'text-amber-300'">
+            {{ hairGrowth >= 65 ? '✓ Pesan Tertutup Rambut (Aman Melewati Penjaga)' : '⚠ Tato Terlihat! (Perlu Rambut Tumbuh)' }}
+          </div>
+        </div>
+        <div v-if="webglError" class="pointer-events-none absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-mono">
+          {{ webglError }}
+        </div>
+      </div>
+    </section>
+
+    <!-- Part 2: Modern Digital Steganography (LSB Image) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              2. Era Digital · Steganografi Piksel (LSB)
+            </h2>
+            <p class="text-xs text-brand-mut mt-0.5">
+              Menyisipkan bit pesan ke <strong class="text-brand-tx">bit paling akhir (LSB)</strong> warna RGB piksel gambar. Mata manusia tidak bisa membedakannya!
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="showLsbDiff = !showLsbDiff"
+            :class="showLsbDiff ? 'bg-amber-500 text-slate-950 border-amber-400 font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ showLsbDiff ? '👁️ Mode Normal' : '🔍 Deteksi Bit LSB' }}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-mono text-brand-mut">Gambar Asli (Cover Image)</div>
+            <canvas ref="origCanvas" width="240" height="160" class="w-full rounded-xl border border-white/10 bg-black"></canvas>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-mono text-emerald-300">
+              {{ showLsbDiff ? 'Peta Bit LSB (Bit-0 Diperbesar)' : 'Gambar Stego (Berisi Pesan)' }}
+            </div>
+            <canvas ref="stegoCanvas" width="240" height="160" class="w-full rounded-xl border border-emerald-500/30 bg-black"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-1 text-brand-mut">
+          <div>Contoh perubahan 1 piksel: <span class="text-brand-tx">R = 142 (1000111<strong class="text-brand-mut">0</strong>)</span> → <span class="text-emerald-300">R = 143 (1000111<strong class="text-brand-acc">1</strong>)</span></div>
+          <div>Perubahan warna hanya <strong class="text-brand-tx">1/255 (0,39%)</strong> — mustahil dilihat mata telanjang.</div>
+        </div>
+      </div>
+
+      <!-- Right: Extracted Output Hero Card -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-gradient-to-br from-emerald-950/45 to-teal-950/35 border border-emerald-500/30 backdrop-blur-[2px] rounded-2xl p-5 space-y-3 flex-1 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">
+                Hasil Ekstraksi dari Piksel
+              </span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                {{ extractedBitsCount }} bit disisipkan
+              </span>
+            </div>
+            <div class="bg-black/35 rounded-xl p-4 border border-white/10 font-mono text-sm text-brand-acc break-words min-h-[72px]">
+              {{ extractedMessage || '—' }}
+            </div>
+          </div>
+
+          <div class="bg-black/25 rounded-xl p-3.5 border border-white/10 text-xs text-white/85 space-y-1.5">
+            <div class="font-mono text-[11px] uppercase tracking-wider text-emerald-300">Steganografi vs Kriptografi</div>
+            <p class="leading-relaxed">
+              <strong>Steganografi</strong> menyembunyikan <em>keberadaan</em> pesan, sedangkan <strong>Kriptografi</strong> (modul 01–10) mengacak <em>isi</em> pesan. Jika penjaga mencukur kepala kurir atau menjalankan analisis LSB, pesan polos langsung terbaca—karena itu praktik terbaik adalah <strong>enkripsi dulu, baru sembunyikan</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-over Drawer: Cara Kerja di Balik Layar -->
+    <transition name="drawer-fade">
+      <div
+        v-if="showDrawer"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="showDrawer = false"
+      >
+        <aside class="w-full max-w-lg bg-brand-panel border-l border-white/10 h-dvh flex flex-col shadow-2xl">
+          <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-brand-panel2 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                S₀
+              </div>
+              <div class="min-w-0">
+                <h2 class="font-display text-base font-bold text-brand-tx truncate">Cara Kerja Steganografi</h2>
+                <p class="text-xs text-brand-mut truncate">Dari Herodotus (499 SM) hingga LSB Digital</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="showDrawer = false"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-brand-mut hover:text-brand-tx flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Tutup panel"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-300">1. Kisah Histiaeus (499 SM)</h3>
+              <p>
+                Sejarawan Yunani Herodotus mencatat bagaimana Histiaeus mengirim pesan rahasia untuk memicu pemberontakan Ionia: ia mencukur kepala budak kepercayaannya, menato pesan di kulit kepala, menunggu rambut tumbuh kembali, lalu mengirimnya. Bahkan sang kurir tidak tahu ia membawa pesan!
+              </p>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-300">2. Steganografi LSB Modern</h3>
+              <p>
+                Setiap piksel gambar PNG memiliki kanal Merah, Hijau, dan Biru (masing-masing 8 bit, nilai 0–255). Mengubah bit paling kanan (<em>Least Significant Bit</em>) hanya mengubah kecerahan sebesar 1 tingkat—tidak terlihat oleh mata manusia, tetapi cukup untuk menyimpan teks, kunci, atau file tersembunyi.
+              </p>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-amber-300">3. Kelemahan &amp; Solusi</h3>
+              <p>
+                Steganografi murni bergantung pada kerahasiaan metode (<em>security by obscurity</em>). Begitu metode penyembunyian diketahui, pesan langsung terbaca. Oleh karena itu, di modul berikutnya (<strong class="text-brand-tx">01 · Caesar Cipher</strong> dan seterusnya), manusia mulai menggunakan matematika untuk mengacak isi pesan itu sendiri.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, watch, onMounted, onBeforeUnmount } = Vue;
+
+    createApp({
+      setup() {
+        const secretMessage = ref('Perusahaan Hindia Timur Bersatu');
+        const hairGrowth = ref(100);
+        const showLsbDiff = ref(false);
+        const showDrawer = ref(false);
+        const extractedMessage = ref('');
+        const extractedBitsCount = ref(0);
+        const webglError = ref('');
+
+        const head3dContainer = ref(null);
+        const origCanvas = ref(null);
+        const stegoCanvas = ref(null);
+        let head3dApi = null;
+
+        const presets = ['Perusahaan Hindia Timur Bersatu', 'SERANG IONIA!', 'Kunci: 42'];
+
+        function drawCoverImage(ctx, w, h) {
+          const grad = ctx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(0.5, '#134e4a');
+          grad.addColorStop(1, '#1e1b4b');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Decorative geometric shapes
+          ctx.fillStyle = 'rgba(61, 220, 132, 0.28)';
+          ctx.beginPath();
+          ctx.arc(70, 75, 42, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(198, 255, 74, 0.22)';
+          ctx.beginPath();
+          ctx.arc(165, 95, 52, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(244, 244, 239, 0.85)';
+          ctx.font = 'bold 14px Inter, sans-serif';
+          ctx.fillText('COVER PNG · 240×160', 16, 26);
+        }
+
+        function runLsbStego() {
+          if (!origCanvas.value || !stegoCanvas.value) return;
+          const w = 240, h = 160;
+          const oCtx = origCanvas.value.getContext('2d', { willReadFrequently: true });
+          const sCtx = stegoCanvas.value.getContext('2d', { willReadFrequently: true });
+
+          drawCoverImage(oCtx, w, h);
+          const imgData = oCtx.getImageData(0, 0, w, h);
+          const data = imgData.data;
+
+          // Encode UTF-8 bytes + null terminator into LSB of R, G, B channels
+          const msgBytes = new TextEncoder().encode(secretMessage.value);
+          const payload = new Uint8Array(msgBytes.length + 1);
+          payload.set(msgBytes, 0);
+          payload[msgBytes.length] = 0; // null terminator
+
+          const totalBits = payload.length * 8;
+          extractedBitsCount.value = totalBits;
+
+          let bitIdx = 0;
+          for (let p = 0; p < data.length && bitIdx < totalBits; p += 4) {
+            for (let c = 0; c < 3 && bitIdx < totalBits; c++) {
+              const bytePos = Math.floor(bitIdx / 8);
+              const bitPos = 7 - (bitIdx % 8);
+              const bit = (payload[bytePos] >> bitPos) & 1;
+              data[p + c] = (data[p + c] & 0xfe) | bit;
+              bitIdx++;
+            }
+          }
+
+          // Extract back from stego pixels to prove it works
+          const outBytes = [];
+          let curByte = 0;
+          let curBit = 0;
+          let done = false;
+          for (let p = 0; p < data.length && !done; p += 4) {
+            for (let c = 0; c < 3 && !done; c++) {
+              curByte = (curByte << 1) | (data[p + c] & 1);
+              curBit++;
+              if (curBit === 8) {
+                if (curByte === 0) {
+                  done = true;
+                } else {
+                  outBytes.push(curByte);
+                }
+                curByte = 0;
+                curBit = 0;
+              }
+            }
+          }
+          extractedMessage.value = new TextDecoder().decode(new Uint8Array(outBytes));
+
+          if (showLsbDiff.value) {
+            for (let p = 0; p < data.length; p += 4) {
+              const rBit = (data[p] & 1) * 255;
+              const gBit = (data[p + 1] & 1) * 255;
+              const bBit = (data[p + 2] & 1) * 255;
+              data[p] = rBit;
+              data[p + 1] = gBit;
+              data[p + 2] = bBit;
+            }
+          }
+
+          sCtx.putImageData(imgData, 0, 0);
+        }
+
+        function resetCamera3D() {
+          if (head3dApi) head3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!head3dApi) return;
+          head3dApi.update(secretMessage.value, hairGrowth.value);
+        }
+
+        watch([secretMessage, hairGrowth], sync3D);
+        watch([secretMessage, showLsbDiff], runLsbStego);
+
+        function mount3D() {
+          if (!head3dContainer.value || !window.__initStegoHead3D || head3dApi) return;
+          try {
+            head3dApi = window.__initStegoHead3D(head3dContainer.value);
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          runLsbStego();
+          mount3D();
+          window.addEventListener('stego3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          window.removeEventListener('stego3d-ready', mount3D);
+          if (head3dApi) head3dApi.dispose();
+        });
+
+        return {
+          secretMessage,
+          hairGrowth,
+          showLsbDiff,
+          showDrawer,
+          extractedMessage,
+          extractedBitsCount,
+          webglError,
+          head3dContainer,
+          origCanvas,
+          stegoCanvas,
+          presets,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    function makeScalpTexture(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#d6a582';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Tattooed secret message on top of scalp
+      ctx.save();
+      ctx.translate(256, 140);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 22px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const msg = (text || 'RAHASIA').slice(0, 36);
+      ctx.fillText(msg, 0, 0, 420);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    window.__initStegoHead3D = function (container) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(0, 3.2, 3.6);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 2.8;
+      controls.maxDistance = 8;
+      controls.target.set(0, 0.2, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+      dirLight.position.set(3, 6, 4);
+      scene.add(dirLight);
+
+      // Head sphere
+      const headMat = new THREE.MeshStandardMaterial({
+        map: makeScalpTexture('Perusahaan Hindia Timur Bersatu'),
+        roughness: 0.65,
+        metalness: 0.05,
+      });
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(1.15, 40, 32), headMat);
+      headMesh.scale.set(0.92, 1.08, 1.0);
+      scene.add(headMesh);
+
+      // Simple eyes & nose on front (+Z) for orientation
+      const eyeGeo = new THREE.SphereGeometry(0.09, 12, 12);
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.34, 0.05, 1.08);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.34, 0.05, 1.08);
+      scene.add(leftEye, rightEye);
+
+      // Hair cap + strands on top hemisphere
+      const hairGroup = new THREE.Group();
+      scene.add(hairGroup);
+
+      const hairCapMat = new THREE.MeshStandardMaterial({
+        color: 0x1c1917,
+        roughness: 0.9,
+        transparent: true,
+        opacity: 1.0,
+      });
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(1.18, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        hairCapMat
+      );
+      hairCap.scale.set(0.93, 1.09, 1.01);
+      hairGroup.add(hairCap);
+
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      let lastText = '';
+      return {
+        update(text, growthPct) {
+          if (text !== lastText) {
+            lastText = text;
+            const oldMap = headMat.map;
+            headMat.map = makeScalpTexture(text);
+            headMat.needsUpdate = true;
+            if (oldMap) oldMap.dispose();
+          }
+          const t = Math.max(0, Math.min(1, growthPct / 100));
+          hairCapMat.opacity = t;
+          hairCap.visible = t > 0.02;
+          const s = 0.98 + t * 0.06;
+          hairCap.scale.set(0.93 * s, 1.09 * s, 1.01 * s);
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0, 0.2, 0);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('stego3d-ready'));
+  </script>
+  <script src="nav.js?v=12"></script>
+</body>
+</html>

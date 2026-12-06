@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator PQ/T Hybrid Key Exchange — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-sm shrink-0 shadow-lg shadow-brand-acc/20">
+          HYB
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-kuantum</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              10 · PQ/T HYBRID
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator PQ/T Hybrid Key Exchange
+            </h1>
+            <button
+              type="button"
+              @click="drawerOpen = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Arsitektur TLS 1.3 modern (<span class="text-emerald-400 font-mono">X25519MLKEM768</span>): menggabungkan pertukaran kunci klasik + Post-Quantum lewat <span class="text-brand-tx font-medium">HKDF</span>, lalu mengenkripsi data dengan <span class="text-emerald-400 font-mono">AES-256-GCM</span>.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        @click="runNewSession"
+        class="self-start sm:self-center shrink-0 px-4 py-2.5 rounded-xl bg-brand-panel hover:bg-brand-panel2 card-border text-xs font-mono text-brand-acc transition-colors cursor-pointer"
+      >
+        Acak Sesi Hybrid Baru
+      </button>
+    </header>
+
+    <!-- Stage 1 & 2: Dual Key Establishment -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Stage 1: Classical ECDH -->
+      <div class="lg:col-span-6 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono font-bold text-xs flex items-center justify-center">1</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Jalur Tradisional (ECDH P-256)</h2>
+              <p class="text-[11px] text-brand-mut">Teruji puluhan tahun terhadap komputer klasik</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="classicBroken = !classicBroken"
+            :class="classicBroken ? 'bg-rose-500/20 border-rose-400/50 text-rose-300' : 'bg-brand-panel2 border-white/10 text-brand-mut hover:text-brand-tx'"
+            class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-colors cursor-pointer"
+          >
+            {{ classicBroken ? '✕ Dibobol Shor' : 'Simulasi Serangan Shor' }}
+          </button>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border font-mono text-xs space-y-1.5" :class="classicBroken ? 'border-rose-500/40' : 'border-white/10'">
+          <div class="flex items-center justify-between">
+            <span class="text-brand-mut">SS_classic (256-bit):</span>
+            <span :class="classicBroken ? 'text-rose-300' : 'text-sky-300'">
+              {{ classicBroken ? 'TEREKSPOS KE EVE' : 'RAHASIA' }}
+            </span>
+          </div>
+          <div class="text-brand-tx break-all text-[11px]">{{ ssClassicHex || 'Menghitung...' }}</div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Post-Quantum ML-KEM -->
+      <div class="lg:col-span-6 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-bold text-xs flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Jalur Post-Quantum (ML-KEM / Lattice)</h2>
+              <p class="text-[11px] text-brand-mut">Tahan terhadap Algoritma Shor di komputer kuantum</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="pqcBroken = !pqcBroken"
+            :class="pqcBroken ? 'bg-rose-500/20 border-rose-400/50 text-rose-300' : 'bg-brand-panel2 border-white/10 text-brand-mut hover:text-brand-tx'"
+            class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-colors cursor-pointer"
+          >
+            {{ pqcBroken ? '✕ Celah Kisi' : 'Simulasi Celah PQC' }}
+          </button>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border font-mono text-xs space-y-1.5" :class="pqcBroken ? 'border-rose-500/40' : 'border-white/10'">
+          <div class="flex items-center justify-between">
+            <span class="text-brand-mut">SS_pqc (256-bit):</span>
+            <span :class="pqcBroken ? 'text-rose-300' : 'text-emerald-300'">
+              {{ pqcBroken ? 'TEREKSPOS KE EVE' : 'RAHASIA' }}
+            </span>
+          </div>
+          <div class="text-brand-tx break-all text-[11px]">{{ ssPqcHex || 'Menghitung...' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 3: HKDF Combiner & Security Verdict -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-brand-acc text-brand-bg font-mono font-bold text-xs flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-sm font-semibold text-brand-tx">Penggabungan Kunci: HKDF-SHA-256(SS_classic || SS_pqc)</h2>
+            <p class="text-[11px] text-brand-mut">Selama minimal SATU jalur masih rahasia, kunci sesi akhir tetap aman.</p>
+          </div>
+        </div>
+        <span
+          :class="bothBroken
+            ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+            : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'"
+          class="px-3 py-1 rounded-full border text-xs font-mono"
+        >
+          {{ securityVerdict }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 font-mono text-xs">
+        <div class="md:col-span-8 bg-brand-bg rounded-xl p-3.5 border border-white/10 space-y-1">
+          <div class="text-[10px] uppercase text-brand-acc">Kunci Sesi AES-256-GCM (K_session · 256-bit)</div>
+          <div class="text-brand-tx break-all">{{ sessionKeyHex || 'Menghitung...' }}</div>
+        </div>
+        <div class="md:col-span-4 bg-brand-bg rounded-xl p-3.5 border border-white/10 space-y-1">
+          <div class="text-[10px] uppercase text-brand-mut">Nonce / IV (96-bit)</div>
+          <div class="text-brand-tx break-all">{{ ivHex || '—' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 4: AES-256-GCM Record Layer -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section class="lg:col-span-5 bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-teal-500/20 border border-teal-400/40 text-teal-300 font-mono font-bold text-xs flex items-center justify-center">4</span>
+          <div>
+            <h2 class="text-sm font-semibold text-brand-tx">Data Aplikasi (Plaintext)</h2>
+            <p class="text-[11px] text-brand-mut">Dienkripsi dengan K_session via AES-256-GCM</p>
+          </div>
+        </div>
+
+        <textarea
+          v-model="plaintext"
+          rows="4"
+          placeholder="Ketik pesan yang dikirim lewat koneksi Hybrid..."
+          class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl p-3.5 text-sm font-mono text-brand-tx resize-y"
+        ></textarea>
+
+        <div class="bg-brand-bg rounded-xl p-3 border border-white/10 font-mono text-xs space-y-1">
+          <div class="text-[10px] uppercase text-emerald-300">Hasil Dekripsi di Sisi Bob (Terverifikasi):</div>
+          <div class="text-brand-tx break-words">{{ decryptedText }}</div>
+        </div>
+      </section>
+
+      <!-- Hero Output Card -->
+      <section
+        :class="bothBroken
+          ? 'from-rose-950/50 to-red-950/40 border-rose-500/40'
+          : 'from-emerald-950/45 to-teal-950/35 border-emerald-500/30'"
+        class="lg:col-span-7 rounded-2xl p-6 shadow-xl border bg-gradient-to-br backdrop-blur-[2px] space-y-4"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-widest text-white/90">
+            Paket Terenkripsi di Jaringan (AES-256-GCM)
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/30 text-[11px] font-mono text-brand-acc">
+            {{ bothBroken ? '✕ Eve Bisa Membaca!' : '✓ Aman dari Klasik & Kuantum' }}
+          </span>
+        </div>
+
+        <div class="space-y-3 font-mono text-xs">
+          <div class="bg-black/30 rounded-xl p-3 space-y-1">
+            <div class="text-[10px] uppercase text-white/70">Ciphertext (Hex)</div>
+            <div class="text-white break-all leading-relaxed">{{ ciphertextHex || '—' }}</div>
+          </div>
+          <div class="bg-black/30 rounded-xl p-3 space-y-1">
+            <div class="text-[10px] uppercase text-white/70">Authentication Tag (128-bit)</div>
+            <div class="text-brand-acc break-all">{{ authTagHex || '—' }}</div>
+          </div>
+        </div>
+
+        <p class="text-xs text-white/85 leading-relaxed">
+          Inilah standar keamanan internet masa kini: <strong>ECDH + ML-KEM</strong> melindungi pertukaran kunci dari serangan klasik maupun kuantum, sementara <strong>AES-256-GCM</strong> mengenkripsi seluruh data dengan kecepatan tinggi.
+        </p>
+      </section>
+    </main>
+
+    <!-- 3D PQ/T Hybrid TLS 1.3 Tunnel (Three.js) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Visualisasi 3D Terowongan Hybrid TLS 1.3
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Lihat bagaimana jalur <strong class="text-sky-300">ECDH (Klasik)</strong> dan <strong class="text-emerald-300">ML-KEM (PQC)</strong> bergabung di inti <code class="font-mono text-brand-acc">HKDF</code> untuk melindungi terowongan <code class="font-mono text-brand-tx">AES-256-GCM</code>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="classicBroken = !classicBroken"
+            :class="classicBroken ? 'bg-rose-500/20 border-rose-400/50 text-rose-300 font-semibold' : 'bg-brand-panel2 border-white/10 text-brand-mut hover:text-brand-tx'"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ classicBroken ? '✕ Shor Aktif (ECDH Jebol)' : 'Serangan Shor (ECDH)' }}
+          </button>
+          <button
+            type="button"
+            @click="pqcBroken = !pqcBroken"
+            :class="pqcBroken ? 'bg-rose-500/20 border-rose-400/50 text-rose-300 font-semibold' : 'bg-brand-panel2 border-white/10 text-brand-mut hover:text-brand-tx'"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ pqcBroken ? '✕ Celah PQC Aktif' : 'Celah PQC (ML-KEM)' }}
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="hybrid3dContainer" class="w-full h-[340px] sm:h-[380px] cursor-grab active:cursor-grabbing"></div>
+
+        <!-- HUD Overlay: Verdict -->
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2">
+          <div class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-brand-mut">Status Terowongan Hybrid</div>
+            <div class="mt-0.5 font-bold" :class="bothBroken ? 'text-rose-300' : 'text-emerald-300'">
+              {{ securityVerdict }}
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Overlay: Legend -->
+        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-md border border-white/10">
+            <span class="inline-flex items-center gap-1.5 text-sky-300">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Jalur Atas: ECDH P-256
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Jalur Bawah: ML-KEM
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-brand-acc">
+              <span class="w-2 h-2 rounded-full bg-brand-acc"></span>
+              Inti HKDF + AES-256-GCM
+            </span>
+          </div>
+          <div v-if="webglError" class="px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200">
+            {{ webglError }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev/Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Modul Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-Over Info Drawer -->
+    <transition name="drawer-fade">
+      <div
+        v-if="drawerOpen"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="drawerOpen = false"
+      >
+        <aside class="w-full max-w-lg h-dvh bg-brand-panel border-l border-white/10 flex flex-col shadow-2xl">
+          <!-- Sticky Full-Bleed Header -->
+          <div class="shrink-0 px-6 py-4 bg-brand-panel2 border-b border-white/10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-xs">
+                HYB
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Dokumentasi Modul 10</div>
+                <h2 class="text-base font-bold text-brand-tx">Cara Kerja PQ/T Hybrid Key Exchange</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="drawerOpen = false"
+              aria-label="Tutup panel informasi"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">1. Mengapa Harus Hybrid (PQ/T)?</h3>
+              <p>
+                <strong class="text-brand-tx">PQ/T (Post-Quantum / Traditional) Hybrid</strong> menggabungkan algoritma klasik yang sudah teruji puluhan tahun (seperti <span class="font-mono text-sky-300">X25519</span>) dengan algoritma Post-Quantum baru (<span class="font-mono text-emerald-300">ML-KEM-768</span>). Jika salah satu suatu hari ditemukan celahnya, sesi tetap aman selama yang satunya bertahan.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">2. Peran HKDF (Key Combiner)</h3>
+              <p>
+                Kedua rahasia bersama (<span class="font-mono text-brand-tx">SS_classic || SS_pqc</span>) digabungkan melalui <strong class="text-brand-tx">HKDF-SHA-256</strong> untuk menghasilkan kunci sesi 256-bit yang seragam dan acak sempurna.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">3. Mengapa Data Tetap Pakai AES-256-GCM?</h3>
+              <p>
+                KEM hanya menghasilkan kunci rahasia berukuran tetap (32 byte), bukan untuk mengenkripsi file atau streaming video. Setelah kunci sesi terbentuk, <strong class="text-emerald-300">AES-256-GCM</strong> mengambil alih karena sangat cepat (akselerasi hardware AES-NI) dan tetap aman terhadap Algoritma Grover.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script src="nav.js?v=12"></script>
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function randomBytes(len) {
+      const b = new Uint8Array(len);
+      crypto.getRandomValues(b);
+      return b;
+    }
+
+    createApp({
+      setup() {
+        const drawerOpen = ref(false);
+        const classicBroken = ref(false);
+        const pqcBroken = ref(false);
+        const hybrid3dContainer = ref(null);
+        const webglError = ref('');
+        let hybrid3dApi = null;
+
+        const ssClassicHex = ref('');
+        const ssPqcHex = ref('');
+        const sessionKeyHex = ref('');
+        const ivHex = ref('');
+
+        const plaintext = ref('Pesan Rahasia TLS 1.3 Hybrid: X25519MLKEM768 + AES-256-GCM');
+        const ciphertextHex = ref('');
+        const authTagHex = ref('');
+        const decryptedText = ref('');
+
+        let ssClassicBytes = new Uint8Array(32);
+        let ssPqcBytes = new Uint8Array(32);
+        let aesKey = null;
+        let ivBytes = new Uint8Array(12);
+
+        const bothBroken = computed(() => classicBroken.value && pqcBroken.value);
+
+        const securityVerdict = computed(() => {
+          if (bothBroken.value) return '✕ Sesi Kompromi (Kedua Jalur Bobol)';
+          if (classicBroken.value) return '✓ Tetap Aman! (Dilindungi ML-KEM)';
+          if (pqcBroken.value) return '✓ Tetap Aman! (Dilindungi ECDH)';
+          return '✓ Aman Ganda (Klasik + Kuantum)';
+        });
+
+        async function runNewSession() {
+          // 1. Real Web Crypto ECDH P-256 key exchange
+          const aliceECDH = await crypto.subtle.generateKey(
+            { name: 'ECDH', namedCurve: 'P-256' },
+            true,
+            ['deriveBits']
+          );
+          const bobECDH = await crypto.subtle.generateKey(
+            { name: 'ECDH', namedCurve: 'P-256' },
+            true,
+            ['deriveBits']
+          );
+          const classicBits = await crypto.subtle.deriveBits(
+            { name: 'ECDH', public: bobECDH.publicKey },
+            aliceECDH.privateKey,
+            256
+          );
+          ssClassicBytes = new Uint8Array(classicBits);
+          ssClassicHex.value = bytesToHex(ssClassicBytes);
+
+          // 2. Simulated ML-KEM 256-bit shared secret (from Ring-LWE encapsulation)
+          const pqcSeed = randomBytes(32);
+          const pqcDigest = await crypto.subtle.digest('SHA-256', pqcSeed);
+          ssPqcBytes = new Uint8Array(pqcDigest);
+          ssPqcHex.value = bytesToHex(ssPqcBytes);
+
+          // 3. HKDF-SHA-256(SS_classic || SS_pqc) -> 256-bit AES-GCM key
+          const ikm = new Uint8Array(64);
+          ikm.set(ssClassicBytes, 0);
+          ikm.set(ssPqcBytes, 32);
+
+          const hkdfKey = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey']);
+          aesKey = await crypto.subtle.deriveKey(
+            {
+              name: 'HKDF',
+              hash: 'SHA-256',
+              salt: new TextEncoder().encode('TLS13-HYBRID-X25519MLKEM768'),
+              info: new TextEncoder().encode('session-aes-256-gcm'),
+            },
+            hkdfKey,
+            { name: 'AES-GCM', length: 256 },
+            true,
+            ['encrypt', 'decrypt']
+          );
+
+          const rawAes = await crypto.subtle.exportKey('raw', aesKey);
+          sessionKeyHex.value = bytesToHex(new Uint8Array(rawAes));
+
+          ivBytes = randomBytes(12);
+          ivHex.value = bytesToHex(ivBytes);
+
+          await encryptPayload();
+        }
+
+        async function encryptPayload() {
+          if (!aesKey) return;
+          const ptBytes = new TextEncoder().encode(plaintext.value);
+          const encBuf = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv: ivBytes, tagLength: 128 },
+            aesKey,
+            ptBytes
+          );
+          const full = new Uint8Array(encBuf);
+          ciphertextHex.value = bytesToHex(full.slice(0, full.length - 16));
+          authTagHex.value = bytesToHex(full.slice(full.length - 16));
+
+          const decBuf = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: ivBytes, tagLength: 128 },
+            aesKey,
+            full
+          );
+          decryptedText.value = new TextDecoder().decode(decBuf);
+        }
+
+        watch(plaintext, encryptPayload);
+
+        function resetCamera3D() {
+          if (hybrid3dApi) hybrid3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!hybrid3dApi) return;
+          hybrid3dApi.update(classicBroken.value, pqcBroken.value);
+        }
+
+        watch([classicBroken, pqcBroken], sync3D);
+
+        function mount3D() {
+          if (!hybrid3dContainer.value || !window.__initHybrid3D || hybrid3dApi) return;
+          try {
+            hybrid3dApi = window.__initHybrid3D(hybrid3dContainer.value);
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          runNewSession();
+          mount3D();
+          window.addEventListener('hybrid3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          window.removeEventListener('hybrid3d-ready', mount3D);
+          if (hybrid3dApi) hybrid3dApi.dispose();
+        });
+
+        return {
+          drawerOpen,
+          classicBroken,
+          pqcBroken,
+          hybrid3dContainer,
+          webglError,
+          bothBroken,
+          securityVerdict,
+          ssClassicHex,
+          ssPqcHex,
+          sessionKeyHex,
+          ivHex,
+          plaintext,
+          ciphertextHex,
+          authTagHex,
+          decryptedText,
+          runNewSession,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    function makeNodeLabel(text, color) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(10, 11, 14, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(4, 4, 248, 56, 14);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#F4F4EF';
+      ctx.font = 'bold 26px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 34);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.8, 0.45, 1);
+      return sprite;
+    }
+
+    window.__initHybrid3D = function (container) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(0, 2.4, 7.2);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 4.2;
+      controls.maxDistance = 13;
+      controls.target.set(0, 0, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(4, 7, 5);
+      scene.add(dirLight);
+
+      // Alice (left) & Bob (right)
+      const aliceMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 1.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 })
+      );
+      aliceMesh.position.set(-3.2, 0, 0);
+      scene.add(aliceMesh);
+      const aliceLabel = makeNodeLabel('ALICE (Client)', '#38BDF8');
+      aliceLabel.position.set(-3.2, 1.05, 0);
+      scene.add(aliceLabel);
+
+      const bobMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 1.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 })
+      );
+      bobMesh.position.set(3.2, 0, 0);
+      scene.add(bobMesh);
+      const bobLabel = makeNodeLabel('BOB (Server)', '#3DDC84');
+      bobLabel.position.set(3.2, 1.05, 0);
+      scene.add(bobLabel);
+
+      // Top Conduit: Classical ECDH P-256
+      const classicCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-2.7, 0.2, 0),
+        new THREE.Vector3(0, 1.35, 0),
+        new THREE.Vector3(2.7, 0.2, 0)
+      );
+      const classicMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5, transparent: true, opacity: 0.75 });
+      const classicTube = new THREE.Mesh(new THREE.TubeGeometry(classicCurve, 40, 0.06, 12, false), classicMat);
+      scene.add(classicTube);
+
+      // Bottom Conduit: Post-Quantum ML-KEM
+      const pqcCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-2.7, -0.2, 0),
+        new THREE.Vector3(0, -1.35, 0),
+        new THREE.Vector3(2.7, -0.2, 0)
+      );
+      const pqcMat = new THREE.MeshStandardMaterial({ color: 0x3ddc84, emissive: 0x16a34a, emissiveIntensity: 0.5, transparent: true, opacity: 0.75 });
+      const pqcTube = new THREE.Mesh(new THREE.TubeGeometry(pqcCurve, 40, 0.06, 12, false), pqcMat);
+      scene.add(pqcTube);
+
+      // Central HKDF Combiner Core
+      const hkdfMat = new THREE.MeshStandardMaterial({ color: 0xc6ff4a, emissive: 0x65a30d, emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.25 });
+      const hkdfCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 0), hkdfMat);
+      scene.add(hkdfCore);
+      const hkdfLabel = makeNodeLabel('HKDF + AES-GCM', '#C6FF4A');
+      hkdfLabel.position.set(0, 0.85, 0);
+      scene.add(hkdfLabel);
+
+      // Outer AES-256-GCM Shielded Tunnel
+      const shieldMat = new THREE.MeshBasicMaterial({ color: 0x3ddc84, wireframe: true, transparent: true, opacity: 0.16 });
+      const shieldTunnel = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 5.4, 20, 6, true), shieldMat);
+      shieldTunnel.rotation.z = Math.PI / 2;
+      scene.add(shieldTunnel);
+
+      // Animated key capsules along both conduits
+      const classicCapsules = [];
+      const pqcCapsules = [];
+      const capGeo = new THREE.SphereGeometry(0.11, 14, 14);
+      for (let i = 0; i < 4; i++) {
+        const cMesh = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+        scene.add(cMesh);
+        classicCapsules.push({ mesh: cMesh, t: i * 0.25 });
+
+        const pMesh = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ color: 0x86efac }));
+        scene.add(pMesh);
+        pqcCapsules.push({ mesh: pMesh, t: i * 0.25 });
+      }
+
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        hkdfCore.rotation.y += 0.018;
+        hkdfCore.rotation.x += 0.008;
+        shieldTunnel.rotation.x += 0.003;
+
+        classicCapsules.forEach((c) => {
+          c.t = (c.t + 0.005) % 1;
+          c.mesh.position.copy(classicCurve.getPointAt(c.t));
+        });
+        pqcCapsules.forEach((p) => {
+          p.t = (p.t + 0.005) % 1;
+          p.mesh.position.copy(pqcCurve.getPointAt(p.t));
+        });
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      return {
+        update(isClassicBroken, isPqcBroken) {
+          const both = isClassicBroken && isPqcBroken;
+
+          classicMat.color.setHex(isClassicBroken ? 0xf43f5e : 0x38bdf8);
+          classicMat.emissive.setHex(isClassicBroken ? 0xbe123c : 0x0284c7);
+          classicCapsules.forEach((c) => c.mesh.material.color.setHex(isClassicBroken ? 0xfda4af : 0x7dd3fc));
+
+          pqcMat.color.setHex(isPqcBroken ? 0xf43f5e : 0x3ddc84);
+          pqcMat.emissive.setHex(isPqcBroken ? 0xbe123c : 0x16a34a);
+          pqcCapsules.forEach((p) => p.mesh.material.color.setHex(isPqcBroken ? 0xfda4af : 0x86efac));
+
+          hkdfMat.color.setHex(both ? 0xf43f5e : 0xc6ff4a);
+          hkdfMat.emissive.setHex(both ? 0xbe123c : 0x65a30d);
+          shieldMat.color.setHex(both ? 0xf43f5e : 0x3ddc84);
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0, 0, 0);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('hybrid3d-ready'));
+  </script>
+</body>
+</html>

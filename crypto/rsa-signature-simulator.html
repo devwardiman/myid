@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator RSA &amp; Tanda Tangan Digital — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-sm shrink-0 shadow-lg shadow-brand-acc/20">
+          RSA
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-digital</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              08 · RSA &amp; SIGNATURE
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator RSA &amp; Tanda Tangan Digital
+            </h1>
+            <button
+              type="button"
+              @click="drawerOpen = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Penutup Era Digital: membuktikan keaslian pengirim dan keutuhan dokumen menggunakan <span class="text-emerald-400 font-mono">Private Key</span> untuk menandatangani dan <span class="text-brand-tx font-medium">Public Key</span> untuk memverifikasi.
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="inline-flex p-1 rounded-xl bg-brand-panel card-border self-start sm:self-center shrink-0">
+        <button
+          type="button"
+          @click="switchMode('sign')"
+          :class="mode === 'sign' ? 'bg-emerald-500 text-slate-950 font-semibold shadow' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-3.5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer"
+        >
+          Tanda Tangani (Sign)
+        </button>
+        <button
+          type="button"
+          @click="switchMode('verify')"
+          :class="mode === 'verify' ? 'bg-amber-500 text-slate-950 font-semibold shadow' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-3.5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer"
+        >
+          Verifikasi (Verify)
+        </button>
+      </div>
+    </header>
+
+    <!-- Keypair Bar -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+            Pasangan Kunci Asimetris (RSA-PSS 2048-bit · SHA-256)
+          </h2>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Private Key disimpan rahasia untuk menandatangani; Public Key dibagikan ke siapa saja untuk memverifikasi.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="generateKeys"
+          :disabled="generating"
+          class="px-3.5 py-2 rounded-xl bg-brand-panel2 hover:bg-white/10 border border-white/10 text-xs font-mono text-brand-acc transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {{ generating ? 'Membuat Kunci 2048-bit...' : 'Buat Pasangan Kunci Baru' }}
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-emerald-500/25 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono">
+            <span class="text-emerald-300 uppercase">Public Key (SPKI · Terbuka)</span>
+            <span class="text-brand-mut">Untuk Verifikasi</span>
+          </div>
+          <div class="font-mono text-[11px] text-brand-tx/85 break-all line-clamp-2">
+            {{ publicKeyPreview || 'Memuat...' }}
+          </div>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-amber-500/25 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono">
+            <span class="text-amber-300 uppercase">Private Key (PKCS#8 · Rahasia)</span>
+            <button
+              type="button"
+              @click="showPrivate = !showPrivate"
+              class="text-brand-mut hover:text-brand-tx underline cursor-pointer"
+            >
+              {{ showPrivate ? 'Sembunyikan' : 'Intip' }}
+            </button>
+          </div>
+          <div class="font-mono text-[11px] text-brand-tx/85 break-all line-clamp-2">
+            {{ showPrivate ? (privateKeyPreview || 'Memuat...') : '••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••' }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Document & Signature Input -->
+      <section class="lg:col-span-6 space-y-5">
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="rsa-doc" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Dokumen / Pesan (UTF-8)
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                v-if="mode === 'verify'"
+                type="button"
+                @click="tamperDocument"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] font-mono text-rose-300 transition-colors cursor-pointer"
+              >
+                Simulasi Tamper Dokumen
+              </button>
+              <button
+                type="button"
+                @click="resetSample"
+                class="text-xs font-mono text-brand-mut hover:text-brand-acc transition-colors cursor-pointer"
+              >
+                Reset Contoh
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="rsa-doc"
+            v-model="documentText"
+            rows="4"
+            placeholder="Ketik isi dokumen atau kontrak..."
+            class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl p-3.5 text-sm font-mono text-brand-tx resize-y"
+          ></textarea>
+
+          <div class="bg-brand-bg rounded-xl p-3 border border-white/10 space-y-1">
+            <div class="text-[10px] font-mono uppercase text-brand-mut">Sidik Jari Dokumen (SHA-256)</div>
+            <div class="font-mono text-[11px] text-emerald-300 break-all">{{ docHashHex || '—' }}</div>
+          </div>
+        </div>
+
+        <!-- Signature Input (Verify Mode) -->
+        <div v-if="mode === 'verify'" class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="rsa-sig-in" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Tanda Tangan Digital (Hex · 256 Byte)
+            </label>
+            <button
+              type="button"
+              @click="tamperSignature"
+              class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] font-mono text-rose-300 transition-colors cursor-pointer"
+            >
+              Ubah 1 Bit Signature
+            </button>
+          </div>
+          <textarea
+            id="rsa-sig-in"
+            v-model="verifySigHex"
+            rows="4"
+            spellcheck="false"
+            placeholder="Tempel signature hex 512 karakter..."
+            class="w-full bg-brand-bg border border-white/10 focus:border-amber-400/60 focus:outline-none rounded-xl p-3 text-[11px] font-mono text-brand-tx resize-y"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- Right Column: Hero Output -->
+      <section class="lg:col-span-6 space-y-5">
+
+        <!-- Sign Mode Hero -->
+        <div
+          v-if="mode === 'sign'"
+          class="rounded-2xl p-6 shadow-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/45 to-teal-950/35 backdrop-blur-[2px] space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-emerald-300">
+              Tanda Tangan Digital (RSA-PSS 2048-bit)
+            </span>
+            <button
+              type="button"
+              @click="copySignature"
+              class="px-3 py-1 rounded-lg bg-black/25 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin ✓' : 'Salin Hex' }}
+            </button>
+          </div>
+
+          <div class="min-h-[130px] bg-black/30 rounded-xl p-3.5 font-mono text-[11px] text-white/90 break-all leading-relaxed">
+            {{ signatureHex || 'Menghitung tanda tangan...' }}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-xs font-mono text-white/80">
+              Ditandatangani dengan Private Key (256 byte)
+            </span>
+            <button
+              type="button"
+              @click="sendToVerify"
+              class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-mono text-white font-semibold transition-colors cursor-pointer"
+            >
+              Uji Verifikasi →
+            </button>
+          </div>
+        </div>
+
+        <!-- Verify Mode Hero -->
+        <div
+          v-else
+          :class="verifyValid
+            ? 'from-emerald-950/45 to-teal-950/35 border-emerald-500/30'
+            : 'from-rose-950/50 to-red-950/40 border-rose-500/40'"
+          class="rounded-2xl p-6 shadow-xl border bg-gradient-to-br backdrop-blur-[2px] space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-white/90">
+              Hasil Verifikasi Public Key
+            </span>
+            <span
+              :class="verifyValid ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-rose-500/20 text-rose-200 border-rose-400/40'"
+              class="px-2.5 py-0.5 rounded-full border text-[11px] font-mono"
+            >
+              {{ verifyValid ? '✓ Signature Valid' : '✕ Signature Tidak Valid' }}
+            </span>
+          </div>
+
+          <div class="bg-black/30 rounded-xl p-4 space-y-2">
+            <p class="text-sm font-semibold text-white">
+              {{ verifyValid ? 'Dokumen Asli & Terverifikasi!' : 'Peringatan: Dokumen atau Tanda Tangan Palsu / Diubah!' }}
+            </p>
+            <p class="text-xs text-white/85 leading-relaxed">
+              {{ verifyValid
+                ? 'Public Key mengonfirmasi bahwa tanda tangan ini dibuat oleh pemilik Private Key yang sah dan isi dokumen tidak berubah 1 bit pun.'
+                : 'Hash dokumen saat ini tidak cocok dengan tanda tangan yang diberikan. Bisa jadi dokumen telah dimodifikasi, signature rusak, atau ditandatangani oleh kunci lain.' }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Mini RSA Math Lab (n = p * q) -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-brand-tx">Inti Matematika RSA (Contoh Angka Kecil)</h2>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Rentan Shor</span>
+          </div>
+          <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-1.5 text-brand-mut">
+            <div>1. Pilih 2 prima: <span class="text-brand-tx">p = 61, q = 53</span> → <span class="text-emerald-300">n = p × q = 3233</span></div>
+            <div>2. Public (e = 17), Private (d = 2753)</div>
+            <div>3. Sign (Hash h = {{ miniHash }}): <span class="text-amber-300">S = {{ miniHash }}<sup>2753</sup> mod 3233 = {{ miniSig }}</span></div>
+            <div>4. Verify: <span class="text-emerald-300">h' = {{ miniSig }}<sup>17</sup> mod 3233 = {{ miniVerified }}</span></div>
+          </div>
+          <p class="text-xs text-brand-mut leading-relaxed">
+            Keamanan RSA bergantung pada sulitnya memfaktorkan <span class="font-mono text-brand-tx">n = p × q</span>. Komputer kuantum dengan <strong class="text-amber-300">Algoritma Shor</strong> dapat memfaktorkan RSA-2048 dalam hitungan jam—menutup Era Digital dan memicu lahirnya <strong class="text-emerald-300">Era Kuantum (ML-DSA / Dilithium)</strong>.
+          </p>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Bottom Prev/Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Modul Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-Over Info Drawer -->
+    <transition name="drawer-fade">
+      <div
+        v-if="drawerOpen"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="drawerOpen = false"
+      >
+        <aside class="w-full max-w-lg h-dvh bg-brand-panel border-l border-white/10 flex flex-col shadow-2xl">
+          <!-- Sticky Full-Bleed Header -->
+          <div class="shrink-0 px-6 py-4 bg-brand-panel2 border-b border-white/10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-xs">
+                RSA
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Dokumentasi Modul 08</div>
+                <h2 class="text-base font-bold text-brand-tx">Cara Kerja RSA &amp; Digital Signature</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="drawerOpen = false"
+              aria-label="Tutup panel informasi"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">1. Hash-then-Sign</h3>
+              <p>
+                RSA tidak menandatangani dokumen mentah secara langsung karena lambat dan ukurannya terbatas. Dokumen di-hash dulu dengan <span class="font-mono text-emerald-300">SHA-256</span> menjadi 32 byte, lalu hash itulah yang ditandatangani dengan <strong class="text-brand-tx">Private Key</strong>.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">2. Kebalikan dari Enkripsi</h3>
+              <p>
+                Pada enkripsi asimetris, pengirim memakai <em>Public Key</em> penerima agar hanya penerima yang bisa membuka. Pada <strong class="text-brand-tx">Tanda Tangan Digital</strong>, pengirim memakai <em>Private Key</em> miliknya sendiri agar <strong>semua orang</strong> bisa memverifikasi keasliannya memakai <em>Public Key</em> pengirim.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">3. Non-Repudiation (Anti-Penyangkalan)</h3>
+              <p>
+                Karena hanya pemilik Private Key yang bisa menghasilkan tanda tangan yang valid, pengirim tidak bisa menyangkal bahwa ia pernah menandatangani dokumen tersebut. Ini menjadi fondasi sertifikat HTTPS/TLS, pembaruan software, dan transaksi perbankan.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">4. Akhir Era Digital &amp; Transisi ke PQC</h3>
+              <p>
+                Baik RSA (faktorisasi prima) maupun ECDSA (logaritma diskrit kurva eliptik) sama-sama tumbang oleh <strong class="text-amber-300">Algoritma Shor</strong>. Di Era Kuantum, tanda tangan digital digantikan oleh standar NIST <span class="font-mono text-emerald-300">ML-DSA (Dilithium)</span> dan <span class="font-mono text-emerald-300">SLH-DSA (SPHINCS+)</span>.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script src="nav.js?v=12"></script>
+  <script>
+    const { createApp, ref, computed, watch, onMounted } = Vue;
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToBytes(hex) {
+      const clean = hex.replace(/\s+/g, '').toLowerCase();
+      if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2 !== 0) return null;
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function bufToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function modPow(base, exp, mod) {
+      let b = BigInt(base);
+      let e = BigInt(exp);
+      let m = BigInt(mod);
+      let res = 1n;
+      b = ((b % m) + m) % m;
+      while (e > 0n) {
+        if (e & 1n) res = (res * b) % m;
+        e >>= 1n;
+        b = (b * b) % m;
+      }
+      return Number(res);
+    }
+
+    createApp({
+      setup() {
+        const mode = ref('sign');
+        const drawerOpen = ref(false);
+        const generating = ref(false);
+        const showPrivate = ref(false);
+        const copied = ref(false);
+
+        const documentText = ref('Kontrak Kerja #2026-08: Disetujui oleh Alice');
+        const docHashHex = ref('');
+        const signatureHex = ref('');
+        const verifySigHex = ref('');
+        const verifyValid = ref(true);
+
+        const publicKeyPreview = ref('');
+        const privateKeyPreview = ref('');
+        let keyPair = null;
+
+        const encoder = new TextEncoder();
+
+        const miniHash = computed(() => {
+          const bytes = encoder.encode(documentText.value);
+          let sum = 0;
+          for (let i = 0; i < bytes.length; i++) sum = (sum + bytes[i]) % 3000;
+          return sum || 42;
+        });
+        const miniSig = computed(() => modPow(miniHash.value, 2753, 3233));
+        const miniVerified = computed(() => modPow(miniSig.value, 17, 3233));
+
+        async function updateHash() {
+          const digest = await crypto.subtle.digest('SHA-256', encoder.encode(documentText.value));
+          docHashHex.value = bytesToHex(new Uint8Array(digest));
+        }
+
+        async function generateKeys() {
+          generating.value = true;
+          try {
+            keyPair = await crypto.subtle.generateKey(
+              {
+                name: 'RSA-PSS',
+                modulusLength: 2048,
+                publicExponent: new Uint8Array([1, 0, 1]),
+                hash: 'SHA-256',
+              },
+              true,
+              ['sign', 'verify']
+            );
+            const spki = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+            const pkcs8 = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+            publicKeyPreview.value = bufToBase64(spki);
+            privateKeyPreview.value = bufToBase64(pkcs8);
+            await signDocument();
+            if (mode.value === 'verify') await verifyDocument();
+          } finally {
+            generating.value = false;
+          }
+        }
+
+        async function signDocument() {
+          if (!keyPair) return;
+          const sigBuf = await crypto.subtle.sign(
+            { name: 'RSA-PSS', saltLength: 32 },
+            keyPair.privateKey,
+            encoder.encode(documentText.value)
+          );
+          signatureHex.value = bytesToHex(new Uint8Array(sigBuf));
+        }
+
+        async function verifyDocument() {
+          if (!keyPair) return;
+          const sigBytes = hexToBytes(verifySigHex.value);
+          if (!sigBytes || sigBytes.length === 0) {
+            verifyValid.value = false;
+            return;
+          }
+          try {
+            verifyValid.value = await crypto.subtle.verify(
+              { name: 'RSA-PSS', saltLength: 32 },
+              keyPair.publicKey,
+              sigBytes,
+              encoder.encode(documentText.value)
+            );
+          } catch (_) {
+            verifyValid.value = false;
+          }
+        }
+
+        function switchMode(nextMode) {
+          if (nextMode === 'verify' && !verifySigHex.value && signatureHex.value) {
+            verifySigHex.value = signatureHex.value;
+          }
+          mode.value = nextMode;
+        }
+
+        function sendToVerify() {
+          verifySigHex.value = signatureHex.value;
+          mode.value = 'verify';
+        }
+
+        function tamperDocument() {
+          if (documentText.value.endsWith(' ')) {
+            documentText.value = documentText.value.trimEnd();
+          } else {
+            documentText.value = documentText.value + ' ';
+          }
+        }
+
+        function tamperSignature() {
+          const clean = verifySigHex.value.replace(/\s+/g, '');
+          if (clean.length < 2) return;
+          const firstByte = parseInt(clean.slice(0, 2), 16) ^ 0x01;
+          verifySigHex.value = firstByte.toString(16).padStart(2, '0') + clean.slice(2);
+        }
+
+        function resetSample() {
+          documentText.value = 'Kontrak Kerja #2026-08: Disetujui oleh Alice';
+          if (mode.value === 'verify') {
+            signDocument().then(() => {
+              verifySigHex.value = signatureHex.value;
+            });
+          }
+        }
+
+        async function copySignature() {
+          if (!signatureHex.value) return;
+          try {
+            await navigator.clipboard.writeText(signatureHex.value);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {}
+        }
+
+        watch(documentText, async () => {
+          await updateHash();
+          if (mode.value === 'sign') await signDocument();
+          else await verifyDocument();
+        });
+
+        watch([mode, verifySigHex], async () => {
+          if (mode.value === 'sign') await signDocument();
+          else await verifyDocument();
+        });
+
+        onMounted(async () => {
+          await updateHash();
+          await generateKeys();
+        });
+
+        return {
+          mode,
+          drawerOpen,
+          generating,
+          showPrivate,
+          copied,
+          documentText,
+          docHashHex,
+          signatureHex,
+          verifySigHex,
+          verifyValid,
+          publicKeyPreview,
+          privateKeyPreview,
+          miniHash,
+          miniSig,
+          miniVerified,
+          generateKeys,
+          switchMode,
+          sendToVerify,
+          tamperDocument,
+          tamperSignature,
+          resetSample,
+          copySignature,
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

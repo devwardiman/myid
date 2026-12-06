@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Mesin Enigma — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-lg shrink-0 shadow-lg shadow-brand-acc/20">
+          E₃
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-analog</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              03 · Enigma
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Mesin Enigma
+            </h1>
+            <button
+              type="button"
+              @click="showDrawer = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Puncak sekaligus penutup <strong class="text-emerald-300 font-medium">Era Kertas &amp; Mesin Tik</strong>.
+            Terlalu rumit untuk dipecahkan dengan otak dan kertas, sehingga memicu lahirnya komputer modern (mesin <em>Bombe</em> Alan Turing).
+          </p>
+        </div>
+      </div>
+
+      <!-- Symmetric Badge -->
+      <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono self-start shrink-0">
+        <span>⇄</span>
+        <span>Enkripsi = Dekripsi (Simetris)</span>
+      </div>
+    </header>
+
+    <!-- Main Playground -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Rotor Settings, Plugboard, Input & Output -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- 3-Rotor Control -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-brand-mut">Posisi Awal 3 Rotor (I · II · III)</span>
+              <p class="text-xs text-brand-mut mt-0.5">Setiap 1 huruf diketik, rotor berputar seperti odometer.</p>
+            </div>
+            <button
+              type="button"
+              @click="resetRotors"
+              class="px-2.5 py-1 rounded-md bg-brand-panel2 border border-white/10 hover:border-emerald-400/50 text-xs font-mono text-brand-mut hover:text-emerald-300 transition-colors cursor-pointer"
+            >
+              Reset (A-A-A)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div
+              v-for="(pos, idx) in rotorPositions"
+              :key="idx"
+              class="bg-brand-panel2 rounded-xl p-3 border border-white/10 flex flex-col items-center gap-2"
+            >
+              <span class="text-[11px] font-mono text-brand-mut">Rotor {{ ['I (Kiri)', 'II (Tengah)', 'III (Kanan)'][idx] }}</span>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="stepRotor(idx, -1)"
+                  class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 font-mono text-sm flex items-center justify-center cursor-pointer"
+                >-</button>
+                <span class="w-9 text-center font-mono text-xl font-bold text-emerald-300">
+                  {{ ALPHABET[pos] }}
+                </span>
+                <button
+                  type="button"
+                  @click="stepRotor(idx, 1)"
+                  class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 font-mono text-sm flex items-center justify-center cursor-pointer"
+                >+</button>
+              </div>
+              <span class="text-[10px] font-mono text-brand-mut">
+                Akhir: <strong class="text-brand-tx">{{ ALPHABET[finalRotorPositions[idx]] }}</strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- Plugboard -->
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">Plugboard (Tukar Pasangan Huruf)</label>
+              <div class="flex gap-1.5">
+                <button
+                  type="button"
+                  @click="plugboardInput = ''"
+                  :class="plugboardInput === '' ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-brand-panel2 text-brand-mut'"
+                  class="px-2 py-0.5 rounded text-[11px] font-mono border border-white/10 cursor-pointer"
+                >Kosong</button>
+                <button
+                  type="button"
+                  @click="plugboardInput = 'AM FI NV PS TU WZ'"
+                  :class="plugboardInput === 'AM FI NV PS TU WZ' ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-brand-panel2 text-brand-mut'"
+                  class="px-2 py-0.5 rounded text-[11px] font-mono border border-white/10 cursor-pointer"
+                >Klasik</button>
+              </div>
+            </div>
+            <input
+              type="text"
+              v-model="plugboardInput"
+              placeholder="Contoh: AM FI NV (A↔M, F↔I, N↔V)"
+              class="w-full bg-brand-panel2 rounded-xl px-3.5 py-2 font-mono text-xs uppercase tracking-widest text-emerald-300 placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-emerald-400/60"
+            />
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Input Teks (Plaintext atau Ciphertext)
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                @click="loadSample"
+                class="text-xs font-mono text-brand-mut hover:text-emerald-300 transition-colors cursor-pointer"
+              >
+                Contoh
+              </button>
+              <button
+                @click="inputText = ''"
+                class="text-xs font-mono text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+          <textarea
+            v-model="inputText"
+            rows="3"
+            placeholder="Ketik pesan (A-Z)..."
+            class="w-full bg-brand-panel2 rounded-xl p-3.5 font-mono text-sm text-brand-tx placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-emerald-400/60 resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Swap Action -->
+        <div class="flex justify-center -my-2 relative z-10">
+          <button
+            @click="swapOutputToInput"
+            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-panel2 card-border hover:border-emerald-400/60 text-xs font-mono text-brand-tx hover:text-emerald-300 transition-all cursor-pointer shadow-lg"
+            title="Uji dekripsi dengan pengaturan rotor awal yang sama"
+          >
+            <span>⇅</span>
+            <span>Uji Dekripsi (Masukkan Hasil ke Input)</span>
+          </button>
+        </div>
+
+        <!-- Output Box (Vibrant Hero Card) -->
+        <div class="bg-gradient-to-br from-emerald-950/45 to-teal-950/35 border-emerald-500/30 backdrop-blur-[2px] rounded-2xl p-5 border space-y-2.5 shadow-lg">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-white/90 font-semibold">
+              Hasil Enigma (Simetris)
+            </label>
+            <button
+              @click="copyOutput"
+              class="px-2.5 py-1 rounded-md bg-black/25 border border-white/20 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin!' : 'Salin' }}
+            </button>
+          </div>
+          <div class="w-full min-h-[5.5rem] bg-black/25 rounded-xl p-3.5 font-mono text-sm text-white border border-white/15 whitespace-pre-wrap break-words select-all">
+            {{ outputText || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Mechanism & Signal Path -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Mechanism Card -->
+        <div class="bg-emerald-950/30 rounded-2xl p-5 border border-emerald-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">Mekanisme Elektromekanis</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Reflector B</span>
+          </div>
+
+          <div class="bg-black/30 rounded-xl p-3.5 font-mono text-xs space-y-1.5 border border-emerald-500/15 text-emerald-100/90">
+            <div>1. Rotor berputar sebelum huruf diproses</div>
+            <div>2. Sinyal masuk: Plug → R3 → R2 → R1</div>
+            <div>3. Dipantulkan oleh <span class="text-amber-300">Reflector B</span></div>
+            <div>4. Sinyal balik: R1⁻¹ → R2⁻¹ → R3⁻¹ → Plug</div>
+          </div>
+
+          <p class="text-xs text-emerald-100/75 leading-relaxed">
+            Karena sinyal dipantulkan balik melewati jalur yang sama, <strong class="text-white">enkripsi dan dekripsi identik</strong> — namun tidak ada huruf yang bisa menjadi dirinya sendiri.
+          </p>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] font-mono text-emerald-300/80">158 quintillion kombinasi</span>
+
+          </div>
+        </div>
+
+        <!-- Signal Path Trace -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">Jejak Sinyal Listrik</h2>
+            <span class="text-[11px] font-mono text-brand-mut">{{ traceSteps.length }} huruf pertama</span>
+          </div>
+
+          <div v-if="traceSteps.length === 0" class="text-xs font-mono text-brand-mut py-6 text-center">
+            Masukkan huruf (A–Z) untuk melihat perjalanan sinyal di dalam rotor.
+          </div>
+
+          <div v-else class="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div
+              v-for="(step, idx) in traceSteps"
+              :key="idx"
+              class="p-3 rounded-xl bg-brand-panel2 border border-white/5 font-mono text-xs space-y-1.5"
+            >
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-brand-tx font-bold">{{ step.inChar }}</span>
+                  <span class="text-brand-mut">→</span>
+                  <span class="w-6 h-6 rounded bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold">{{ step.outChar }}</span>
+                </div>
+                <span class="text-[11px] text-brand-mut">
+                  Rotor: <strong class="text-emerald-300">{{ step.rotors }}</strong>
+                </span>
+              </div>
+              <div class="text-[10px] text-brand-mut bg-black/30 rounded-lg px-2.5 py-1.5 overflow-x-auto whitespace-nowrap">
+                {{ step.path }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D Enigma Rotor Assembly (Three.js) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Visualisasi 3D Rotor &amp; Reflektor Enigma
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Seret untuk memutar sudut pandang 3D, gulir untuk zoom, atau jalankan simulasi ketik untuk melihat rotor berputar dan sinyal memantul di reflektor.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="toggleTyping3D"
+            :class="isTyping3D ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-acc/15 text-brand-acc border-brand-acc/30 hover:bg-brand-acc/25'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ isTyping3D ? '■ Hentikan Simulasi' : '▶ Simulasi Ketik' }}
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="enigma3dContainer" class="w-full h-[340px] sm:h-[380px] cursor-grab active:cursor-grabbing"></div>
+
+        <!-- HUD Overlay: Active Rotor & Signal -->
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2">
+          <div class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-brand-mut">Posisi Rotor (I · II · III)</div>
+            <div class="flex items-center gap-2 mt-0.5 text-base font-bold text-emerald-300">
+              <span>{{ ALPHABET[active3dPos[0]] }}</span>
+              <span class="text-brand-mut text-xs">-</span>
+              <span>{{ ALPHABET[active3dPos[1]] }}</span>
+              <span class="text-brand-mut text-xs">-</span>
+              <span>{{ ALPHABET[active3dPos[2]] }}</span>
+            </div>
+          </div>
+          <div v-if="active3dStep" class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-emerald-500/30 font-mono text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-brand-mut">Sinyal Aktif</div>
+            <div class="flex items-center gap-2 mt-0.5 text-base font-bold">
+              <span class="text-brand-tx">{{ active3dStep.inChar }}</span>
+              <span class="text-emerald-400 text-xs">⇄ UKW-B ⇄</span>
+              <span class="text-brand-acc">{{ active3dStep.outChar }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Overlay: Legend -->
+        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-md border border-white/10">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Jalur Maju (Entry → Reflektor)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-brand-acc">
+              <span class="w-2 h-2 rounded-full bg-brand-acc"></span>
+              Jalur Pantul (Reflektor → Lampu)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Kabel Plugboard
+            </span>
+          </div>
+          <div v-if="webglError" class="px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200">
+            {{ webglError }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-over Drawer: Cara Kerja di Balik Layar -->
+    <transition name="drawer-fade">
+      <div
+        v-if="showDrawer"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="showDrawer = false"
+      >
+        <aside class="w-full max-w-lg bg-brand-panel border-l border-white/10 h-dvh flex flex-col shadow-2xl">
+          <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-brand-panel2 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                E₃
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-brand-tx truncate">Cara Kerja Mesin Enigma</h2>
+                <p class="text-xs text-brand-mut truncate">Rotor Berputar · Reflector B · Celah Alan Turing</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="showDrawer = false"
+              class="w-8 h-8 rounded-lg hover:bg-white/10 text-brand-mut hover:text-brand-tx flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Tutup"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+              <h3 class="font-semibold text-brand-tx">1. Kenapa Otak &amp; Kertas Menyerah?</h3>
+              <p class="text-xs">
+                Dengan 3 rotor (dari 5 pilihan), posisi awal <code class="font-mono text-emerald-300">26³ = 17.576</code>, dan 10 kabel plugboard, Enigma memiliki sekitar <strong class="text-white">158 quintillion (1,58 × 10²⁰)</strong> kemungkinan pengaturan. Mustahil dihitung manual dengan kertas.
+              </p>
+            </div>
+
+            <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-2">
+              <h3 class="font-semibold text-emerald-300">2. Sifat Simetris Reflector</h3>
+              <p class="text-xs text-emerald-100/80">
+                Reflector memantulkan arus listrik kembali melewati ketiga rotor secara terbalik. Akibatnya, jika <code class="font-mono text-white">A → G</code> pada posisi rotor tertentu, maka <code class="font-mono text-white">G → A</code> pada posisi yang sama.
+              </p>
+            </div>
+
+            <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/25 space-y-2">
+              <h3 class="font-semibold text-amber-300">3. Celah Fatal yang Dimanfaatkan Alan Turing</h3>
+              <p class="text-xs text-amber-100/80">
+                Karena sinyal tidak pernah memantul ke jalur masuknya sendiri, <strong class="text-white">tidak ada huruf yang bisa terenkripsi menjadi dirinya sendiri</strong> (<code class="font-mono text-white">A ≠ A</code>).
+                Dengan menebak kata umum (seperti <em>WETTER</em> / cuaca), mesin elektromekanis <strong>Bombe</strong> dapat mengeliminasi jutaan posisi rotor dalam hitungan menit — menandai lahirnya era komputer!
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    // Historical Enigma I Rotors & Reflector B
+    const ROTORS = [
+      { wiring: 'EKMFLGDQVZNTOWYHXUSPAIBRCJ', notch: 16 }, // Rotor I (Q)
+      { wiring: 'AJDKSIRUXBLHWTMCQGZNPYFVOE', notch: 4 },  // Rotor II (E)
+      { wiring: 'BDFHJLCPRTXVZNYEIWGAKMUSQO', notch: 21 }, // Rotor III (V)
+    ];
+    const REFLECTOR_B = 'YRUHQSLDPXNGOKMIEBFZCWVJAT';
+
+    function buildPlugboard(str) {
+      const map = {};
+      const pairs = str.toUpperCase().replace(/[^A-Z]/g, '').match(/.{1,2}/g) || [];
+      for (const p of pairs) {
+        if (p.length === 2 && p[0] !== p[1] && !map[p[0]] && !map[p[1]]) {
+          map[p[0]] = p[1];
+          map[p[1]] = p[0];
+        }
+      }
+      return map;
+    }
+
+    function passRotorForward(idx, wiring, pos) {
+      const shifted = (idx + pos) % 26;
+      const outChar = wiring[shifted];
+      return (ALPHABET.indexOf(outChar) - pos + 26) % 26;
+    }
+
+    function passRotorBackward(idx, wiring, pos) {
+      const shifted = (idx + pos) % 26;
+      const targetChar = ALPHABET[shifted];
+      const outIdx = wiring.indexOf(targetChar);
+      return (outIdx - pos + 26) % 26;
+    }
+
+    function runEnigma(text, startPos, plugStr) {
+      const pos = [...startPos];
+      const plug = buildPlugboard(plugStr);
+      let out = '';
+      const traces = [];
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const upper = ch.toUpperCase();
+        const idx = ALPHABET.indexOf(upper);
+
+        if (idx === -1) {
+          out += ch;
+          continue;
+        }
+
+        // Step rotors (with double-stepping)
+        const midAtNotch = pos[1] === ROTORS[1].notch;
+        const rightAtNotch = pos[2] === ROTORS[2].notch;
+        if (midAtNotch) {
+          pos[0] = (pos[0] + 1) % 26;
+          pos[1] = (pos[1] + 1) % 26;
+        } else if (rightAtNotch) {
+          pos[1] = (pos[1] + 1) % 26;
+        }
+        pos[2] = (pos[2] + 1) % 26;
+
+        // Signal path
+        const p1 = plug[upper] || upper;
+        let c = ALPHABET.indexOf(p1);
+        const r3f = passRotorForward(c, ROTORS[2].wiring, pos[2]);
+        const r2f = passRotorForward(r3f, ROTORS[1].wiring, pos[1]);
+        const r1f = passRotorForward(r2f, ROTORS[0].wiring, pos[0]);
+        const ref = ALPHABET.indexOf(REFLECTOR_B[r1f]);
+        const r1b = passRotorBackward(ref, ROTORS[0].wiring, pos[0]);
+        const r2b = passRotorBackward(r1b, ROTORS[1].wiring, pos[1]);
+        const r3b = passRotorBackward(r2b, ROTORS[2].wiring, pos[2]);
+
+        const outUpper = plug[ALPHABET[r3b]] || ALPHABET[r3b];
+        const isLower = ch >= 'a' && ch <= 'z';
+        out += isLower ? outUpper.toLowerCase() : outUpper;
+
+        if (traces.length < 12) {
+          traces.push({
+            inChar: upper,
+            outChar: outUpper,
+            rotors: `${ALPHABET[pos[0]]}-${ALPHABET[pos[1]]}-${ALPHABET[pos[2]]}`,
+            path: `${upper} → ${ALPHABET[r3f]} → ${ALPHABET[r2f]} → ${ALPHABET[r1f]} → [Ref:${ALPHABET[ref]}] → ${ALPHABET[r1b]} → ${ALPHABET[r2b]} → ${outUpper}`,
+          });
+        }
+      }
+
+      return { out, finalPos: pos, traces };
+    }
+
+    createApp({
+      setup() {
+        const rotorPositions = ref([0, 0, 0]); // A-A-A
+        const plugboardInput = ref('AM FI NV');
+        const inputText = ref('HALO ENIGMA');
+        const copied = ref(false);
+        const showDrawer = ref(false);
+        const enigma3dContainer = ref(null);
+        const isTyping3D = ref(false);
+        const active3dStepIdx = ref(null);
+        const webglError = ref('');
+        let typingTimer = null;
+        let enigma3dApi = null;
+
+        const result = computed(() =>
+          runEnigma(inputText.value, rotorPositions.value, plugboardInput.value)
+        );
+
+        const outputText = computed(() => result.value.out);
+        const finalRotorPositions = computed(() => result.value.finalPos);
+        const traceSteps = computed(() => result.value.traces);
+
+        function stepRotor(idx, delta) {
+          const next = [...rotorPositions.value];
+          next[idx] = (next[idx] + delta + 26) % 26;
+          rotorPositions.value = next;
+        }
+
+        function resetRotors() {
+          rotorPositions.value = [0, 0, 0];
+        }
+
+        function swapOutputToInput() {
+          if (!outputText.value) return;
+          inputText.value = outputText.value;
+        }
+
+        function loadSample() {
+          rotorPositions.value = [0, 0, 0];
+          plugboardInput.value = 'AM FI NV';
+          inputText.value = 'SERANG SAAT FAJAR';
+        }
+
+        async function copyOutput() {
+          if (!outputText.value) return;
+          try {
+            await navigator.clipboard.writeText(outputText.value);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {
+            // Clipboard API mungkin tidak tersedia di konteks non-HTTPS
+          }
+        }
+
+        const active3dStep = computed(() => {
+          if (active3dStepIdx.value === null) return null;
+          return traceSteps.value[active3dStepIdx.value] || null;
+        });
+
+        const active3dPos = computed(() => {
+          if (active3dStep.value) {
+            return active3dStep.value.rotors.split('-').map((ch) => ALPHABET.indexOf(ch));
+          }
+          return rotorPositions.value;
+        });
+
+        function stopTyping3D() {
+          if (typingTimer) {
+            clearInterval(typingTimer);
+            typingTimer = null;
+          }
+          isTyping3D.value = false;
+          active3dStepIdx.value = null;
+        }
+
+        function toggleTyping3D() {
+          if (isTyping3D.value) {
+            stopTyping3D();
+            return;
+          }
+          if (!traceSteps.value.length) return;
+          isTyping3D.value = true;
+          let idx = 0;
+          const step = () => {
+            if (idx >= traceSteps.value.length) {
+              stopTyping3D();
+              return;
+            }
+            active3dStepIdx.value = idx;
+            idx++;
+          };
+          step();
+          typingTimer = setInterval(step, 900);
+        }
+
+        function resetCamera3D() {
+          if (enigma3dApi) enigma3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!enigma3dApi) return;
+          enigma3dApi.update(active3dPos.value, active3dStep.value !== null, plugboardInput.value);
+        }
+
+        watch([active3dPos, active3dStep, plugboardInput], sync3D, { deep: true });
+
+        function mount3D() {
+          if (!enigma3dContainer.value || !window.__initEnigma3D || enigma3dApi) return;
+          try {
+            enigma3dApi = window.__initEnigma3D(enigma3dContainer.value);
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          mount3D();
+          window.addEventListener('enigma3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          stopTyping3D();
+          window.removeEventListener('enigma3d-ready', mount3D);
+          if (enigma3dApi) enigma3dApi.dispose();
+        });
+
+        return {
+          ALPHABET,
+          rotorPositions,
+          plugboardInput,
+          inputText,
+          copied,
+          showDrawer,
+          enigma3dContainer,
+          isTyping3D,
+          active3dStep,
+          active3dPos,
+          webglError,
+          outputText,
+          finalRotorPositions,
+          traceSteps,
+          stepRotor,
+          resetRotors,
+          swapOutputToInput,
+          loadSample,
+          copyOutput,
+          toggleTyping3D,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const STEP = (Math.PI * 2) / 26;
+
+    function makeRotorStripTexture(accentColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#141926';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const cellW = canvas.width / 26;
+      for (let i = 0; i < 26; i++) {
+        const x = i * cellW;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 2, 6, cellW - 4, canvas.height - 12);
+
+        ctx.fillStyle = i === 0 ? accentColor : '#F4F4EF';
+        ctx.font = 'bold 54px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(LETTERS[i], x + cellW / 2, canvas.height / 2 + 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    window.__initEnigma3D = function (container) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(0, 6.4, 3.4);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 4.0;
+      controls.maxDistance = 12;
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.target.set(0, -0.1, 0.45);
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      dirLight.position.set(4, 7, 5);
+      scene.add(dirLight);
+      const accentLight = new THREE.PointLight(0x3ddc84, 1.5, 16);
+      accentLight.position.set(0, 2.8, 2.5);
+      scene.add(accentLight);
+
+      // Chassis base
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 0.28, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f131f, metalness: 0.5, roughness: 0.55 })
+      );
+      chassis.position.y = -1.35;
+      scene.add(chassis);
+
+      // Central axle
+      const axle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 6.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 })
+      );
+      axle.rotation.z = Math.PI / 2;
+      axle.position.y = 0.15;
+      scene.add(axle);
+
+      // Reflector (UKW-B) on the left
+      const reflector = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.05, 1.05, 0.55, 36),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 })
+      );
+      reflector.rotation.z = Math.PI / 2;
+      reflector.position.set(-2.55, 0.15, 0);
+      scene.add(reflector);
+
+      const reflectorRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.72, 0.045, 16, 48),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.7 })
+      );
+      reflectorRing.rotation.y = Math.PI / 2;
+      reflectorRing.position.set(-2.26, 0.15, 0);
+      scene.add(reflectorRing);
+
+      // 3 Rotors (I, II, III)
+      const rotorX = [-1.15, 0.15, 1.45];
+      const rotorColors = ['#3DDC84', '#C6FF4A', '#38BDF8'];
+      const rotorGroups = [];
+      const targetRotX = [0, 0, 0];
+
+      for (let r = 0; r < 3; r++) {
+        const group = new THREE.Group();
+        group.position.set(rotorX[r], 0.15, 0);
+
+        const stripTex = makeRotorStripTexture(rotorColors[r]);
+        const wheelMat = [
+          new THREE.MeshStandardMaterial({ map: stripTex, roughness: 0.4, metalness: 0.25 }),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 }),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 }),
+        ];
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.68, 52), wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        group.add(wheel);
+
+        // Knurled thumbwheel rim
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(1.16, 0.05, 12, 26),
+          new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.3 })
+        );
+        rim.rotation.y = Math.PI / 2;
+        rim.position.x = 0.36;
+        group.add(rim);
+
+        group.rotation.x = -6.0 * STEP;
+        scene.add(group);
+        rotorGroups.push(group);
+      }
+
+      // Entry / Lampboard block on the right
+      const entryWheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.05, 1.05, 0.45, 36),
+        new THREE.MeshStandardMaterial({ color: 0x161926, metalness: 0.55, roughness: 0.4 })
+      );
+      entryWheel.rotation.z = Math.PI / 2;
+      entryWheel.position.set(2.7, 0.15, 0);
+      scene.add(entryWheel);
+
+      // Top reading window bar
+      const windowBar = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 0.06, 0.28),
+        new THREE.MeshBasicMaterial({ color: 0xc6ff4a, transparent: true, opacity: 0.35 })
+      );
+      windowBar.position.set(0.15, 1.34, 0);
+      scene.add(windowBar);
+
+      // Signal beams (forward = emerald, return = lime)
+      const forwardBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 5.1, 16),
+        new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.0 })
+      );
+      forwardBeam.rotation.z = Math.PI / 2;
+      forwardBeam.position.set(0.1, 0.65, 0.95);
+      scene.add(forwardBeam);
+
+      const returnBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 5.1, 16),
+        new THREE.MeshBasicMaterial({ color: 0xc6ff4a, transparent: true, opacity: 0.0 })
+      );
+      returnBeam.rotation.z = Math.PI / 2;
+      returnBeam.position.set(0.1, -0.35, 0.95);
+      scene.add(returnBeam);
+
+      // 3D Plugboard (Steckerbrett) in front of chassis
+      const plugboardGroup = new THREE.Group();
+      plugboardGroup.position.set(0, -1.08, 1.95);
+      scene.add(plugboardGroup);
+
+      const plugPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(6.8, 0.22, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.45, roughness: 0.55 })
+      );
+      plugboardGroup.add(plugPanel);
+
+      function makePlugLabelTexture(ch) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#F4F4EF';
+        ctx.font = 'bold 44px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ch, 32, 34);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const socketPositions = {};
+      const socketMeshes = {};
+      const socketGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.08, 16);
+      const labelGeo = new THREE.PlaneGeometry(0.24, 0.24);
+      for (let i = 0; i < 26; i++) {
+        const row = i < 13 ? 0 : 1;
+        const col = i % 13;
+        const sx = (col - 6) * 0.48;
+        const sz = row === 0 ? -0.22 : 0.28;
+        const sockMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 });
+        const sock = new THREE.Mesh(socketGeo, sockMat);
+        sock.position.set(sx, 0.13, sz);
+        plugboardGroup.add(sock);
+
+        const labelMat = new THREE.MeshBasicMaterial({ map: makePlugLabelTexture(LETTERS[i]), transparent: true });
+        const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+        labelMesh.rotation.x = -Math.PI / 2;
+        labelMesh.position.set(sx, 0.115, sz - 0.17);
+        plugboardGroup.add(labelMesh);
+
+        socketPositions[LETTERS[i]] = new THREE.Vector3(sx, 0.16, sz);
+        socketMeshes[LETTERS[i]] = sock;
+      }
+
+      const cablesGroup = new THREE.Group();
+      plugboardGroup.add(cablesGroup);
+      const cableColors = [0xf59e0b, 0x3ddc84, 0x38bdf8, 0xf472b6, 0xc6ff4a, 0xa78bfa];
+
+      function updatePlugboardCables(plugStr) {
+        while (cablesGroup.children.length > 0) {
+          const child = cablesGroup.children[0];
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) child.material.dispose();
+          cablesGroup.remove(child);
+        }
+        Object.values(socketMeshes).forEach((m) => {
+          m.material.color.setHex(0x475569);
+          m.material.emissive.setHex(0x000000);
+        });
+
+        const tokens = (plugStr || '').toUpperCase().trim().split(/\s+/).filter(Boolean);
+        const used = new Set();
+        let colorIdx = 0;
+        for (const tok of tokens) {
+          if (tok.length !== 2) continue;
+          const a = tok[0], b = tok[1];
+          if (!socketPositions[a] || !socketPositions[b] || a === b || used.has(a) || used.has(b)) continue;
+          used.add(a);
+          used.add(b);
+
+          const p1 = socketPositions[a];
+          const p2 = socketPositions[b];
+          const mid = new THREE.Vector3((p1.x + p2.x) / 2, 0.45 + (colorIdx % 3) * 0.12, (p1.z + p2.z) / 2 + 0.18);
+          const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+          const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.032, 8, false);
+          const col = cableColors[colorIdx % cableColors.length];
+          const tubeMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.35 });
+          cablesGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+          socketMeshes[a].material.color.setHex(col);
+          socketMeshes[a].material.emissive.setHex(col);
+          socketMeshes[a].material.emissiveIntensity = 0.4;
+          socketMeshes[b].material.color.setHex(col);
+          socketMeshes[b].material.emissive.setHex(col);
+          socketMeshes[b].material.emissiveIntensity = 0.4;
+          colorIdx++;
+        }
+      }
+
+      let signalActive = false;
+      let pulsePhase = 0;
+
+      // Resize observer
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+
+        for (let r = 0; r < 3; r++) {
+          let diff = targetRotX[r] - rotorGroups[r].rotation.x;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          rotorGroups[r].rotation.x += diff * 0.14;
+        }
+
+        if (signalActive) {
+          pulsePhase += 0.08;
+          forwardBeam.material.opacity = 0.55 + 0.35 * Math.sin(pulsePhase);
+          returnBeam.material.opacity = 0.55 + 0.35 * Math.cos(pulsePhase);
+        } else {
+          forwardBeam.material.opacity *= 0.88;
+          returnBeam.material.opacity *= 0.88;
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      return {
+        update(positions, isSignalActive, plugStr) {
+          for (let r = 0; r < 3; r++) {
+            targetRotX[r] = ((positions[r] || 0) - 6.0) * STEP;
+          }
+          signalActive = !!isSignalActive;
+          updatePlugboardCables(plugStr);
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0, -0.1, 0.45);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('enigma3d-ready'));
+  </script>
+  <script src="nav.js?v=12"></script>
+</body>
+</html>

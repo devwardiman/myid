@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Diffie-Hellman Key Exchange — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-base shrink-0 shadow-lg shadow-brand-acc/20">
+          DH
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-digital</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              07 · DIFFIE-HELLMAN
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Diffie-Hellman Key Exchange
+            </h1>
+            <button
+              type="button"
+              @click="drawerOpen = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Terobosan 1976: bagaimana <span class="text-brand-tx font-medium">Alice &amp; Bob</span> menyepakati kunci rahasia bersama lewat jaringan publik yang disadap, tanpa pernah mengirim kunci rahasianya.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        @click="randomizeSecrets"
+        class="self-start sm:self-center shrink-0 px-4 py-2.5 rounded-xl bg-brand-panel hover:bg-brand-panel2 card-border text-xs font-mono text-brand-acc transition-colors cursor-pointer"
+      >
+        Acak Kunci Alice &amp; Bob
+      </button>
+    </header>
+
+    <!-- Public Parameters Bar -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+            1. Parameter Publik (Diketahui Alice, Bob, dan Penyadap Eve)
+          </h2>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Pilih bilangan prima <span class="font-mono text-brand-tx">p</span> dan generator <span class="font-mono text-brand-tx">g</span>.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="preset in presets"
+            :key="preset.label"
+            type="button"
+            @click="applyPreset(preset)"
+            :class="p === preset.p && g === preset.g
+              ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+              : 'bg-brand-panel2 border-white/10 text-brand-mut hover:text-brand-tx'"
+            class="px-3 py-1.5 rounded-lg border text-xs font-mono transition-colors cursor-pointer"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-mono uppercase text-brand-mut">Modulus Prima (p)</div>
+            <div class="text-lg font-mono font-bold text-brand-tx">{{ p }}</div>
+          </div>
+          <input
+            v-model.number="p"
+            type="number"
+            min="5"
+            max="99991"
+            class="w-28 bg-brand-panel border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-lg px-3 py-1.5 text-sm font-mono text-right text-brand-tx"
+          />
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-mono uppercase text-brand-mut">Generator / Basis (g)</div>
+            <div class="text-lg font-mono font-bold text-brand-tx">{{ g }}</div>
+          </div>
+          <input
+            v-model.number="g"
+            type="number"
+            min="2"
+            :max="Math.max(2, p - 1)"
+            class="w-28 bg-brand-panel border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-lg px-3 py-1.5 text-sm font-mono text-right text-brand-tx"
+          />
+        </div>
+      </div>
+
+      <p v-if="!isPrimeP" class="text-xs font-mono text-amber-300">
+        Catatan: {{ p }} bukan bilangan prima. Dalam praktik kriptografi, p harus bilangan prima agar grup modular aman.
+      </p>
+    </section>
+
+    <!-- Alice & Bob Columns -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Alice -->
+      <section class="lg:col-span-6 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono font-bold text-xs flex items-center justify-center">A</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Alice (Pengirim)</h2>
+              <p class="text-[11px] text-brand-mut">Menyimpan rahasia <span class="font-mono text-sky-300">a</span></p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">Privat &amp; Publik</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <label for="alice-a" class="text-brand-mut">Kunci Privat Alice (a)</label>
+            <span class="text-sky-300 font-bold">a = {{ a }}</span>
+          </div>
+          <input
+            id="alice-a"
+            v-model.number="a"
+            type="range"
+            min="2"
+            :max="Math.max(3, p - 2)"
+            class="w-full accent-sky-400 cursor-pointer"
+          />
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-4 border border-white/10 space-y-2 font-mono text-xs">
+          <div class="text-brand-mut">Hitung Public Key Alice (dikirim ke Bob):</div>
+          <div class="text-sm text-brand-tx">
+            A = g<sup>a</sup> mod p = {{ g }}<sup>{{ a }}</sup> mod {{ p }} = <span class="text-sky-300 font-bold text-base">{{ pubA }}</span>
+          </div>
+        </div>
+
+        <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-1.5 font-mono text-xs">
+          <div class="text-emerald-300">Alice menerima B = {{ pubB }} dari Bob, lalu menghitung:</div>
+          <div class="text-sm text-white">
+            S = B<sup>a</sup> mod p = {{ pubB }}<sup>{{ a }}</sup> mod {{ p }} = <span class="text-brand-acc font-bold text-base">{{ sharedAlice }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bob -->
+      <section class="lg:col-span-6 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-xs flex items-center justify-center">B</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Bob (Penerima)</h2>
+              <p class="text-[11px] text-brand-mut">Menyimpan rahasia <span class="font-mono text-amber-300">b</span></p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Privat &amp; Publik</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <label for="bob-b" class="text-brand-mut">Kunci Privat Bob (b)</label>
+            <span class="text-amber-300 font-bold">b = {{ b }}</span>
+          </div>
+          <input
+            id="bob-b"
+            v-model.number="b"
+            type="range"
+            min="2"
+            :max="Math.max(3, p - 2)"
+            class="w-full accent-amber-400 cursor-pointer"
+          />
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-4 border border-white/10 space-y-2 font-mono text-xs">
+          <div class="text-brand-mut">Hitung Public Key Bob (dikirim ke Alice):</div>
+          <div class="text-sm text-brand-tx">
+            B = g<sup>b</sup> mod p = {{ g }}<sup>{{ b }}</sup> mod {{ p }} = <span class="text-amber-300 font-bold text-base">{{ pubB }}</span>
+          </div>
+        </div>
+
+        <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-1.5 font-mono text-xs">
+          <div class="text-emerald-300">Bob menerima A = {{ pubA }} dari Alice, lalu menghitung:</div>
+          <div class="text-sm text-white">
+            S = A<sup>b</sup> mod p = {{ pubA }}<sup>{{ b }}</sup> mod {{ p }} = <span class="text-brand-acc font-bold text-base">{{ sharedBob }}</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Hero Shared Secret & Eve's View -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Hero Shared Secret -->
+      <div class="lg:col-span-7 rounded-2xl p-6 shadow-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/45 to-teal-950/35 backdrop-blur-[2px] space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-widest text-white/85">
+            Shared Secret Bersama (S)
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-mono text-brand-acc">
+            {{ sharedAlice === sharedBob ? '✓ Alice & Bob Identik' : 'Mismatch' }}
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-4">
+          <div class="text-4xl sm:text-5xl font-mono font-bold text-white">
+            {{ sharedAlice }}
+          </div>
+          <div class="text-xs font-mono text-white/85 space-y-1">
+            <div>(g<sup>b</sup>)<sup>a</sup> mod p = g<sup>ab</sup> mod p</div>
+            <div>(g<sup>a</sup>)<sup>b</sup> mod p = g<sup>ba</sup> mod p</div>
+          </div>
+        </div>
+
+        <p class="text-xs text-white/90 leading-relaxed">
+          Nilai <span class="font-mono font-bold">{{ sharedAlice }}</span> ini kemudian dimasukkan ke fungsi derivasi kunci (<strong>HKDF</strong>) untuk menghasilkan kunci simetris 256-bit bagi <strong>AES-256-GCM</strong>.
+        </p>
+      </div>
+
+      <!-- Eve (Attacker) & Quantum Vulnerability -->
+      <div class="lg:col-span-5 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-brand-tx">Sudut Pandang Penyadap (Eve)</h2>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">Discrete Log</span>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-1 text-brand-mut">
+          <div>Yang terlihat di jaringan publik:</div>
+          <div class="text-brand-tx">p = {{ p }}, g = {{ g }}, A = {{ pubA }}, B = {{ pubB }}</div>
+          <div class="text-rose-300">Tersembunyi: a = ?, b = ?, S = ?</div>
+        </div>
+
+        <div class="space-y-2">
+          <button
+            type="button"
+            @click="runEveBruteForce"
+            class="w-full px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-mono text-rose-300 transition-colors cursor-pointer"
+          >
+            Uji Serangan Eve (Cari a dari A = g^a mod p)
+          </button>
+          <div v-if="eveResult" class="bg-brand-panel2 rounded-xl p-3 border border-white/10 text-xs font-mono text-brand-tx space-y-1">
+            <div>{{ eveResult }}</div>
+            <div class="text-[11px] text-brand-mut font-sans">
+              Untuk p kecil ({{ p }}), komputer klasik bisa menebaknya. Di dunia nyata p berukuran 2048-bit (mustahil bagi komputer klasik), <strong>tetapi Algoritma Shor di komputer kuantum dapat memecahkannya</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev/Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Modul Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-Over Info Drawer -->
+    <transition name="drawer-fade">
+      <div
+        v-if="drawerOpen"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="drawerOpen = false"
+      >
+        <aside class="w-full max-w-lg h-dvh bg-brand-panel border-l border-white/10 flex flex-col shadow-2xl">
+          <!-- Sticky Full-Bleed Header -->
+          <div class="shrink-0 px-6 py-4 bg-brand-panel2 border-b border-white/10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-xs">
+                DH
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Dokumentasi Modul 07</div>
+                <h2 class="text-base font-bold text-brand-tx">Cara Kerja Diffie-Hellman</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="drawerOpen = false"
+              aria-label="Tutup panel informasi"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">1. Masalah yang Diselesaikan</h3>
+              <p>
+                Sebelum 1976, untuk memakai enkripsi simetris, Alice dan Bob harus bertemu langsung atau mengirim kunci lewat kurir fisik. <strong class="text-brand-tx">Diffie-Hellman</strong> memungkinkan mereka menyepakati kunci rahasia yang sama di saluran publik yang disadap.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">2. Masalah Logaritma Diskrit (DLP)</h3>
+              <p>
+                Menghitung <span class="font-mono text-emerald-300">A = g^a mod p</span> sangat cepat. Namun membalikkan prosesnya—mencari <span class="font-mono text-rose-300">a</span> jika hanya diketahui <span class="font-mono text-brand-tx">g, p, A</span>—sangat sulit bagi komputer klasik ketika <span class="font-mono text-brand-tx">p</span> berukuran 2048-bit atau lebih.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">3. Celah Man-in-the-Middle (MITM)</h3>
+              <p>
+                Diffie-Hellman murni tidak memverifikasi identitas pengirim. Jika Eve mencegat di tengah, ia bisa melakukan DH terpisah dengan Alice dan Bob. Karena itu di TLS/HTTPS, pertukaran kunci DH/ECDH selalu dipasangkan dengan <strong class="text-brand-tx">tanda tangan digital (RSA/ECDSA)</strong>.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">4. Mengapa Digantikan di Era Kuantum?</h3>
+              <p>
+                Struktur grup modular pada DH (dan kurva eliptik pada ECDH) memiliki periodisitas yang bisa dipecahkan secara eksponensial cepat oleh <strong class="text-amber-300">Algoritma Shor</strong>. Di era Post-Quantum, peran DH/ECDH digantikan oleh <span class="font-mono text-emerald-300">ML-KEM (Kyber)</span> berbasis Lattice.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script src="nav.js?v=12"></script>
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    function modPow(base, exp, mod) {
+      let b = BigInt(base);
+      let e = BigInt(exp);
+      let m = BigInt(mod);
+      if (m <= 1n) return 0;
+      let res = 1n;
+      b = ((b % m) + m) % m;
+      while (e > 0n) {
+        if (e & 1n) res = (res * b) % m;
+        e >>= 1n;
+        b = (b * b) % m;
+      }
+      return Number(res);
+    }
+
+    function checkPrime(n) {
+      if (n < 2 || !Number.isInteger(n)) return false;
+      if (n === 2) return true;
+      if (n % 2 === 0) return false;
+      for (let i = 3; i * i <= n; i += 2) {
+        if (n % i === 0) return false;
+      }
+      return true;
+    }
+
+    createApp({
+      setup() {
+        const drawerOpen = ref(false);
+        const presets = [
+          { label: 'Kecil (p=23, g=5)', p: 23, g: 5 },
+          { label: 'Sedang (p=97, g=5)', p: 97, g: 5 },
+          { label: 'Besar (p=7919, g=7)', p: 7919, g: 7 },
+        ];
+
+        const p = ref(23);
+        const g = ref(5);
+        const a = ref(6);
+        const b = ref(15);
+        const eveResult = ref('');
+
+        const isPrimeP = computed(() => checkPrime(Number(p.value)));
+        const pubA = computed(() => modPow(g.value, a.value, p.value));
+        const pubB = computed(() => modPow(g.value, b.value, p.value));
+        const sharedAlice = computed(() => modPow(pubB.value, a.value, p.value));
+        const sharedBob = computed(() => modPow(pubA.value, b.value, p.value));
+
+        function applyPreset(preset) {
+          p.value = preset.p;
+          g.value = preset.g;
+          a.value = Math.min(a.value, preset.p - 2);
+          b.value = Math.min(b.value, preset.p - 2);
+          eveResult.value = '';
+        }
+
+        function randomizeSecrets() {
+          const max = Math.max(3, Number(p.value) - 2);
+          a.value = Math.floor(Math.random() * (max - 2)) + 2;
+          b.value = Math.floor(Math.random() * (max - 2)) + 2;
+          eveResult.value = '';
+        }
+
+        function runEveBruteForce() {
+          const mod = Number(p.value);
+          const base = Number(g.value);
+          const targetA = pubA.value;
+          const limit = Math.min(mod, 100000);
+          let foundA = null;
+          let steps = 0;
+          for (let x = 1; x < limit; x++) {
+            steps++;
+            if (modPow(base, x, mod) === targetA) {
+              foundA = x;
+              break;
+            }
+          }
+          if (foundA !== null) {
+            const crackedS = modPow(pubB.value, foundA, mod);
+            eveResult.value = `Eve menemukan a = ${foundA} dalam ${steps} langkah → Shared Secret S = ${crackedS}!`;
+          } else {
+            eveResult.value = `Tidak ditemukan dalam ${steps} langkah.`;
+          }
+        }
+
+        return {
+          drawerOpen,
+          presets,
+          p,
+          g,
+          a,
+          b,
+          eveResult,
+          isPrimeP,
+          pubA,
+          pubB,
+          sharedAlice,
+          sharedBob,
+          applyPreset,
+          randomizeSecrets,
+          runEveBruteForce,
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

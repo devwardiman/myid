@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Caesar Cipher — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    input[type="range"] {
+      accent-color: #C6FF4A;
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-lg shrink-0 shadow-lg shadow-brand-acc/20">
+          C₃
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-analog</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              01 · Caesar
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Caesar Cipher
+            </h1>
+            <button
+              type="button"
+              @click="showDrawer = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Sandi substitusi klasik yang menggeser setiap huruf sejauh kunci tetap <code class="font-mono text-emerald-300">k</code> modulo 26.
+            Pelajari cara kerja enkripsi, dekripsi, dan pembobolan brute-force secara langsung.
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="inline-flex p-1 rounded-xl bg-brand-panel card-border self-start shrink-0">
+        <button
+          @click="mode = 'encrypt'"
+          :class="mode === 'encrypt' ? 'bg-emerald-500 text-slate-950 font-semibold shadow-sm' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-4 py-2 rounded-lg text-sm font-mono whitespace-nowrap transition-all cursor-pointer"
+        >
+          Enkripsi (+k)
+        </button>
+        <button
+          @click="mode = 'decrypt'"
+          :class="mode === 'decrypt' ? 'bg-amber-400 text-slate-950 font-semibold shadow-sm' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-4 py-2 rounded-lg text-sm font-mono whitespace-nowrap transition-all cursor-pointer"
+        >
+          Dekripsi (-k)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playground -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Controls & Input/Output -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Shift Key Control -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-brand-mut">Kunci Pergeseran (k)</span>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span class="font-display text-2xl font-bold text-brand-acc">{{ shift }}</span>
+                <span class="text-xs font-mono text-brand-mut">
+                  ({{ mode === 'encrypt' ? '+' + shift : '-' + shift }} mod 26)
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                @click="stepShift(-1)"
+                class="w-9 h-9 rounded-lg bg-brand-panel2 card-border hover:border-brand-acc/50 font-mono text-lg flex items-center justify-center cursor-pointer transition-colors"
+                title="Kurangi pergeseran"
+              >-</button>
+              <button
+                @click="stepShift(1)"
+                class="w-9 h-9 rounded-lg bg-brand-panel2 card-border hover:border-brand-acc/50 font-mono text-lg flex items-center justify-center cursor-pointer transition-colors"
+                title="Tambah pergeseran"
+              >+</button>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            min="0"
+            max="25"
+            v-model.number="shift"
+            class="w-full cursor-pointer"
+          />
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="preset in presets"
+                :key="preset.label"
+                @click="shift = preset.value"
+                :class="shift === preset.value ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-semibold' : 'border-white/10 bg-brand-panel2 text-brand-mut hover:text-brand-tx'"
+                class="px-2.5 py-1 rounded-md border text-xs font-mono transition-colors cursor-pointer"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs text-brand-mut">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" v-model="preserveCase" class="accent-[#C6FF4A] rounded" />
+                <span>Pertahankan huruf besar/kecil</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" v-model="keepNonLetters" class="accent-[#C6FF4A] rounded" />
+                <span>Pertahankan simbol</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              {{ mode === 'encrypt' ? 'Input Plaintext (Teks Asli)' : 'Input Ciphertext (Teks Sandi)' }}
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                @click="loadSample"
+                class="text-xs font-mono text-brand-mut hover:text-brand-acc transition-colors cursor-pointer"
+              >
+                Contoh
+              </button>
+              <button
+                @click="inputText = ''"
+                class="text-xs font-mono text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+          <textarea
+            v-model="inputText"
+            rows="4"
+            placeholder="Ketik pesan Anda di sini..."
+            class="w-full bg-brand-panel2 rounded-xl p-3.5 font-mono text-sm text-brand-tx placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-brand-acc/60 resize-y"
+          ></textarea>
+          <div class="flex justify-between text-[11px] font-mono text-brand-mut">
+            <span>{{ inputText.length }} karakter</span>
+            <span>{{ letterCount(inputText) }} huruf (A-Z)</span>
+          </div>
+        </div>
+
+        <!-- Swap Action -->
+        <div class="flex justify-center -my-2 relative z-10">
+          <button
+            @click="swapAndFlip"
+            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-panel2 card-border hover:border-brand-acc/60 text-xs font-mono text-brand-tx hover:text-brand-acc transition-all cursor-pointer shadow-lg"
+            title="Pindahkan hasil ke input dan balikkan mode Enkripsi/Dekripsi"
+          >
+            <span>⇅</span>
+            <span>Jadikan Hasil sebagai Input &amp; Balik Mode</span>
+          </button>
+        </div>
+
+        <!-- Output Box (Vibrant Hero Card) -->
+        <div
+          :class="mode === 'encrypt' ? 'from-emerald-950/45 to-teal-950/35 border-emerald-500/30 backdrop-blur-[2px]' : 'from-amber-950/45 to-orange-950/35 border-amber-500/30 backdrop-blur-[2px]'"
+          class="bg-gradient-to-br rounded-2xl p-5 border space-y-2.5 shadow-lg"
+        >
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-white/90 font-semibold">
+              {{ mode === 'encrypt' ? 'Hasil Ciphertext (Teks Sandi)' : 'Hasil Plaintext (Teks Asli)' }}
+            </label>
+            <button
+              @click="copyOutput"
+              class="px-2.5 py-1 rounded-md bg-black/25 border border-white/20 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin!' : 'Salin' }}
+            </button>
+          </div>
+          <div class="w-full min-h-[6.5rem] bg-black/25 rounded-xl p-3.5 font-mono text-sm text-white border border-white/15 whitespace-pre-wrap break-words select-all">
+            {{ outputText || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Math & Step-by-Step Inspector -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Formula Card -->
+        <div class="bg-emerald-950/30 rounded-2xl p-5 border border-emerald-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">Aritmetika Modular</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Z₂₆</span>
+          </div>
+
+          <div class="bg-black/30 rounded-xl p-3.5 font-mono text-xs space-y-2 border border-emerald-500/15">
+            <div :class="mode === 'encrypt' ? 'text-emerald-300 font-semibold' : 'text-brand-mut'">
+              <span class="opacity-70">Enkripsi:</span> E(x) = (x + {{ shift }}) mod 26
+            </div>
+            <div :class="mode === 'decrypt' ? 'text-amber-300 font-semibold' : 'text-brand-mut'">
+              <span class="opacity-70">Dekripsi:</span> D(y) = (y - {{ shift }} + 26) mod 26
+            </div>
+          </div>
+
+          <p class="text-xs text-emerald-100/75 leading-relaxed">
+            Setiap huruf dipetakan ke angka <code class="font-mono text-white">A=0 … Z=25</code>.
+            Penambahan <code class="font-mono text-white">26</code> sebelum <code class="font-mono text-white">mod 26</code> saat dekripsi mencegah hasil negatif (misal <code class="font-mono text-white">A(0) - 3 → 23(X)</code>).
+          </p>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] font-mono text-emerald-300/80">ASCII → 0..25 → mod 26</span>
+
+          </div>
+        </div>
+
+        <!-- Character-by-Character Trace -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">Jejak Langkah demi Langkah</h2>
+            <span class="text-[11px] font-mono text-brand-mut">{{ traceSteps.length }} huruf pertama</span>
+          </div>
+
+          <div v-if="traceSteps.length === 0" class="text-xs font-mono text-brand-mut py-6 text-center">
+            Masukkan huruf (A–Z) untuk melihat perhitungannya.
+          </div>
+
+          <div v-else class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+            <div
+              v-for="(step, idx) in traceSteps"
+              :key="idx"
+              @mouseenter="highlightedIndex = step.inIdx"
+              @mouseleave="highlightedIndex = null"
+              class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand-panel2 border border-white/5 hover:border-brand-acc/40 font-mono text-xs transition-colors"
+            >
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded bg-white/5 flex items-center justify-center text-brand-tx font-bold">
+                  {{ step.inChar }}
+                </span>
+                <span class="text-brand-mut">({{ step.inIdx }})</span>
+              </div>
+
+              <div class="text-brand-mut text-[11px]">
+                {{ step.formula }}
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-brand-mut">({{ step.outIdx }})</span>
+                <span class="w-6 h-6 rounded bg-brand-acc/15 text-brand-acc flex items-center justify-center font-bold">
+                  {{ step.outChar }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D Caesar Cipher Disk (Three.js) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Cakram Sandi Caesar 3D (Interaktif)
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-brand-acc/15 text-brand-acc border border-brand-acc/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Seret untuk memutar sudut pandang 3D, gulir untuk zoom, atau klik huruf pada cincin luar untuk melacak pemetaan.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="stepShift(-1)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-tx transition-colors cursor-pointer"
+          >
+            ↺ Putar -1
+          </button>
+          <button
+            type="button"
+            @click="stepShift(1)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-tx transition-colors cursor-pointer"
+          >
+            Putar +1 ↻
+          </button>
+          <button
+            type="button"
+            @click="toggleTraceAnimation"
+            :class="isTracing ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-acc/15 text-brand-acc border-brand-acc/30 hover:bg-brand-acc/25'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ isTracing ? '■ Hentikan Lacak' : '▶ Lacak Kata' }}
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="disk3dContainer" class="w-full h-[340px] sm:h-[390px] cursor-grab active:cursor-grabbing"></div>
+
+        <!-- HUD Overlay: Active Mapping -->
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
+          <div class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-brand-mut">Pemetaan Aktif</div>
+            <div class="flex items-center gap-2 mt-0.5 text-base font-bold">
+              <span class="text-brand-tx">{{ activeMapping.from }}</span>
+              <span class="text-brand-mut text-xs">→</span>
+              <span class="text-brand-acc">{{ activeMapping.to }}</span>
+              <span class="text-[11px] font-normal text-emerald-300 ml-1">
+                ({{ mode === 'encrypt' ? '+' + shift : '-' + shift }} mod 26)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Overlay: Legend -->
+        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex items-center gap-3 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-md border border-white/10">
+            <span class="inline-flex items-center gap-1.5 text-brand-tx">
+              <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+              Cincin Luar: {{ mode === 'encrypt' ? 'Plaintext' : 'Ciphertext' }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-brand-acc">
+              <span class="w-2 h-2 rounded-full bg-brand-acc"></span>
+              Cincin Dalam: {{ mode === 'encrypt' ? 'Ciphertext' : 'Plaintext' }}
+            </span>
+          </div>
+          <div v-if="webglError" class="px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200">
+            {{ webglError }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alphabet Mapping Strip -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+            Tabel Substitusi 26 Huruf
+          </h2>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Arahkan kursor ke kolom mana saja untuk menyorot pemetaan antara alfabet input dan output.
+          </p>
+        </div>
+        <span class="text-xs font-mono text-brand-acc">
+          {{ mode === 'encrypt' ? 'Asli → Sandi' : 'Sandi → Asli' }} (k = {{ shift }})
+        </span>
+      </div>
+
+      <div class="overflow-x-auto pb-1">
+        <div class="grid grid-cols-[repeat(26,minmax(0,1fr))] min-w-[680px] gap-1 font-mono text-xs text-center">
+          <div
+            v-for="(item, idx) in alphabetMap"
+            :key="idx"
+            @mouseenter="highlightedIndex = idx"
+            @mouseleave="highlightedIndex = null"
+            :class="highlightedIndex === idx ? 'border-brand-acc bg-brand-acc/10' : 'border-white/5 bg-brand-panel2'"
+            class="rounded-lg border py-2 px-0.5 flex flex-col items-center gap-1 transition-colors cursor-default"
+          >
+            <span class="text-[10px] text-brand-mut">{{ idx }}</span>
+            <span class="font-bold text-brand-tx">{{ item.from }}</span>
+            <span class="text-[10px] text-brand-mut">↓</span>
+            <span class="font-bold text-brand-acc">{{ item.to }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brute-Force / Cryptanalysis Lab -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+            Lab Kriptanalisis · Brute-Force Semua 25 Pergeseran
+          </h2>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Menguji semua 25 kunci pada <span class="text-brand-tx font-mono">{{ mode === 'encrypt' ? 'hasil ciphertext' : 'input ciphertext' }}</span>. Klik baris mana saja untuk langsung mendekripsi dengan kunci tersebut.
+          </p>
+        </div>
+        <button
+          @click="showBruteForce = !showBruteForce"
+          class="px-3 py-1.5 rounded-lg bg-brand-panel2 card-border hover:border-brand-acc/50 text-xs font-mono text-brand-tx self-start cursor-pointer transition-colors"
+        >
+          {{ showBruteForce ? 'Sembunyikan Tabel' : 'Tampilkan Semua 25 Pergeseran' }}
+        </button>
+      </div>
+
+      <div v-if="showBruteForce" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
+        <button
+          v-for="row in bruteForceRows"
+          :key="row.k"
+          @click="applyBruteForce(row.k)"
+          :class="row.likely ? 'border-brand-live/40 bg-brand-live/5' : 'border-white/5 bg-brand-panel2'"
+          class="text-left px-3 py-2 rounded-xl border hover:border-brand-acc/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-mono text-xs px-2 py-0.5 rounded bg-white/5 text-brand-acc shrink-0">
+              k={{ String(row.k).padStart(2, '0') }}
+            </span>
+            <span class="font-mono text-xs text-brand-tx truncate">
+              {{ row.text || '—' }}
+            </span>
+          </div>
+          <span
+            v-if="row.likely"
+            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-live/15 text-brand-live shrink-0"
+          >
+            cocok
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-over Drawer: Cara Kerja di Balik Layar -->
+    <transition name="drawer-fade">
+      <div
+        v-if="showDrawer"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="showDrawer = false"
+      >
+        <aside class="w-full max-w-lg bg-brand-panel border-l border-white/10 h-dvh flex flex-col shadow-2xl">
+          <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-brand-panel2 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                C₃
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-brand-tx truncate">Cara Kerja Enkripsi &amp; Dekripsi Caesar</h2>
+                <p class="text-xs text-brand-mut truncate">Aritmetika Modular Z₂₆ · ASCII → 0..25 → mod 26</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="showDrawer = false"
+              class="w-8 h-8 rounded-lg hover:bg-white/10 text-brand-mut hover:text-brand-tx flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Tutup"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+          <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+            <h3 class="font-semibold text-brand-tx">1. Mengubah Huruf ke Angka (ASCII → 0..25)</h3>
+            <p class="text-xs">
+              Komputer menyimpan huruf sebagai kode ASCII: <code class="font-mono text-emerald-300">'A' = 65</code> sampai <code class="font-mono text-emerald-300">'Z' = 90</code> (dan <code class="font-mono text-emerald-300">'a' = 97</code> sampai <code class="font-mono text-emerald-300">'z' = 122</code>).
+              Agar mudah digeser dalam alfabet 26 huruf, kita kurangi dengan basisnya (<code class="font-mono text-white">65</code> atau <code class="font-mono text-white">97</code>) sehingga menjadi indeks <code class="font-mono text-white">0..25</code>.
+            </p>
+          </div>
+
+          <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-2">
+            <h3 class="font-semibold text-emerald-300">2. Enkripsi: Geser Maju &amp; Bungkus (mod 26)</h3>
+            <p class="text-xs text-emerald-100/80">
+              Tambahkan kunci <code class="font-mono text-white">k</code>, lalu ambil sisa bagi 26 (<code class="font-mono text-white">% 26</code>) agar huruf setelah <code class="font-mono text-white">Z (25)</code> kembali berputar ke <code class="font-mono text-white">A (0)</code>:
+            </p>
+            <pre class="bg-black/40 rounded-lg p-3 font-mono text-xs text-emerald-300 overflow-x-auto">x = charCode - 65
+encrypted = ((x + k) % 26) + 65</pre>
+          </div>
+
+          <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/25 space-y-2">
+            <h3 class="font-semibold text-amber-300">3. Dekripsi: Geser Mundur (+ 26 agar tidak negatif)</h3>
+            <p class="text-xs text-amber-100/80">
+              Di JavaScript, operator <code class="font-mono text-white">%</code> bisa menghasilkan angka negatif (misal <code class="font-mono text-white">-3 % 26 = -3</code>). Karena itu kita tambahkan <code class="font-mono text-white">26</code> sebelum modulo:
+            </p>
+            <pre class="bg-black/40 rounded-lg p-3 font-mono text-xs text-amber-300 overflow-x-auto">y = charCode - 65
+decrypted = ((y - k + 26) % 26) + 65</pre>
+          </div>
+
+          <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+            <h3 class="font-semibold text-brand-tx">4. Kenapa Caesar Tidak Aman untuk Data Nyata?</h3>
+            <ul class="text-xs list-disc pl-4 space-y-1">
+              <li>Ruang kunci hanya <strong class="text-brand-tx">25 kemungkinan</strong> — bisa dibobol instan dengan brute-force.</li>
+              <li>Pola frekuensi huruf tetap sama (huruf yang sering muncul di plaintext tetap sering muncul di ciphertext).</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const COMMON_WORDS = /\b(DAN|YANG|INI|ITU|DARI|UNTUK|DENGAN|PADA|ADALAH|KITA|SAYA|KAMU|RAHASIA|PESAN|KUNCI|SERANG|FAJAR|HALO|DUNIA|THE|AND|FOR|HELLO|WORLD|SECRET|CAESAR|CIPHER)\b/i;
+
+    function caesarTransform(text, shift, mode, preserveCase, keepNonLetters) {
+      const k = ((shift % 26) + 26) % 26;
+      const delta = mode === 'encrypt' ? k : (26 - k) % 26;
+      let out = '';
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const code = ch.charCodeAt(0);
+
+        if (code >= 65 && code <= 90) {
+          const shifted = ((code - 65 + delta) % 26) + 65;
+          out += String.fromCharCode(shifted);
+        } else if (code >= 97 && code <= 122) {
+          const shifted = ((code - 97 + delta) % 26) + 97;
+          const res = String.fromCharCode(shifted);
+          out += preserveCase ? res : res.toUpperCase();
+        } else if (keepNonLetters) {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    createApp({
+      setup() {
+        const mode = ref('encrypt');
+        const shift = ref(3);
+        const inputText = ref('Halo, Caesar! Temui saya saat fajar.');
+        const preserveCase = ref(true);
+        const keepNonLetters = ref(true);
+        const copied = ref(false);
+        const highlightedIndex = ref(null);
+        const showBruteForce = ref(true);
+        const showDrawer = ref(false);
+        const disk3dContainer = ref(null);
+        const isTracing = ref(false);
+        const webglError = ref('');
+        let traceTimer = null;
+        let disk3dApi = null;
+
+        const presets = [
+          { label: 'k=0 (Identitas)', value: 0 },
+          { label: 'k=3 (Klasik)', value: 3 },
+          { label: 'k=13 (ROT13)', value: 13 },
+          { label: 'k=25 (-1)', value: 25 },
+        ];
+
+        const outputText = computed(() =>
+          caesarTransform(inputText.value, shift.value, mode.value, preserveCase.value, keepNonLetters.value)
+        );
+
+        const traceSteps = computed(() => {
+          const steps = [];
+          const k = ((shift.value % 26) + 26) % 26;
+          const delta = mode.value === 'encrypt' ? k : (26 - k) % 26;
+
+          for (let i = 0; i < inputText.value.length && steps.length < 16; i++) {
+            const upper = inputText.value[i].toUpperCase();
+            const idx = ALPHABET.indexOf(upper);
+            if (idx !== -1) {
+              const outIdx = (idx + delta) % 26;
+              steps.push({
+                inChar: upper,
+                inIdx: idx,
+                outChar: ALPHABET[outIdx],
+                outIdx,
+                formula: mode.value === 'encrypt'
+                  ? `(${idx} + ${k}) mod 26 = ${outIdx}`
+                  : `(${idx} - ${k} + 26) mod 26 = ${outIdx}`,
+              });
+            }
+          }
+          return steps;
+        });
+
+        const alphabetMap = computed(() => {
+          const k = ((shift.value % 26) + 26) % 26;
+          const delta = mode.value === 'encrypt' ? k : (26 - k) % 26;
+          return ALPHABET.split('').map((ch, idx) => ({
+            from: ch,
+            to: ALPHABET[(idx + delta) % 26],
+          }));
+        });
+
+        const bruteForceRows = computed(() => {
+          const target = mode.value === 'encrypt' ? outputText.value : inputText.value;
+          const rows = [];
+          for (let k = 1; k <= 25; k++) {
+            const candidate = caesarTransform(target, k, 'decrypt', true, true);
+            rows.push({
+              k,
+              text: candidate,
+              likely: COMMON_WORDS.test(candidate),
+            });
+          }
+          return rows;
+        });
+
+        function stepShift(delta) {
+          shift.value = (shift.value + delta + 26) % 26;
+        }
+
+        function swapAndFlip() {
+          inputText.value = outputText.value;
+          mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+        }
+
+        function loadSample() {
+          if (mode.value === 'encrypt') {
+            inputText.value = 'Serang saat fajar! Bawa kunci rahasia.';
+          } else {
+            inputText.value = 'Vhudqj vddw idmdu! Edzd nxqfl udkdvld.';
+            shift.value = 3;
+          }
+        }
+
+        function applyBruteForce(k) {
+          if (mode.value === 'encrypt') {
+            inputText.value = outputText.value;
+          }
+          mode.value = 'decrypt';
+          shift.value = k;
+        }
+
+        function letterCount(str) {
+          return (str.match(/[a-zA-Z]/g) || []).length;
+        }
+
+        async function copyOutput() {
+          if (!outputText.value) return;
+          try {
+            await navigator.clipboard.writeText(outputText.value);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {
+            // Clipboard API mungkin tidak tersedia di konteks non-HTTPS
+          }
+        }
+
+        const activeMapping = computed(() => {
+          const idx = highlightedIndex.value !== null ? highlightedIndex.value : 0;
+          return alphabetMap.value[idx] || { from: 'A', to: 'D' };
+        });
+
+        function stopTraceAnimation() {
+          if (traceTimer) {
+            clearInterval(traceTimer);
+            traceTimer = null;
+          }
+          isTracing.value = false;
+        }
+
+        function toggleTraceAnimation() {
+          if (isTracing.value) {
+            stopTraceAnimation();
+            return;
+          }
+          const letters = inputText.value.toUpperCase().replace(/[^A-Z]/g, '');
+          if (!letters.length) return;
+          isTracing.value = true;
+          let pos = 0;
+          const step = () => {
+            if (pos >= letters.length || pos >= 16) {
+              stopTraceAnimation();
+              return;
+            }
+            const idx = ALPHABET.indexOf(letters[pos]);
+            if (idx !== -1) highlightedIndex.value = idx;
+            pos++;
+          };
+          step();
+          traceTimer = setInterval(step, 650);
+        }
+
+        function resetCamera3D() {
+          if (disk3dApi) disk3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!disk3dApi) return;
+          const k = ((shift.value % 26) + 26) % 26;
+          const delta = mode.value === 'encrypt' ? k : (26 - k) % 26;
+          const activeIdx = highlightedIndex.value !== null ? highlightedIndex.value : 0;
+          disk3dApi.update(delta, activeIdx);
+        }
+
+        watch([shift, mode, highlightedIndex], sync3D);
+
+        function mount3D() {
+          if (!disk3dContainer.value || !window.__initCaesar3D || disk3dApi) return;
+          try {
+            disk3dApi = window.__initCaesar3D(disk3dContainer.value, (idx) => {
+              highlightedIndex.value = idx;
+            });
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          mount3D();
+          window.addEventListener('caesar3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          stopTraceAnimation();
+          window.removeEventListener('caesar3d-ready', mount3D);
+          if (disk3dApi) disk3dApi.dispose();
+        });
+
+        return {
+          mode,
+          shift,
+          inputText,
+          preserveCase,
+          keepNonLetters,
+          copied,
+          highlightedIndex,
+          showBruteForce,
+          showDrawer,
+          disk3dContainer,
+          isTracing,
+          webglError,
+          activeMapping,
+          presets,
+          outputText,
+          traceSteps,
+          alphabetMap,
+          bruteForceRows,
+          stepShift,
+          swapAndFlip,
+          loadSample,
+          applyBruteForce,
+          letterCount,
+          copyOutput,
+          toggleTraceAnimation,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const STEP = (Math.PI * 2) / 26;
+
+    function makeLetterTexture(char, bgColor, textColor, borderColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 112, 112, 20);
+      ctx.fill();
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 68px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(char, 64, 68);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    window.__initCaesar3D = function (container, onSelectIndex) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(0, 5.6, 5.2);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 4.2;
+      controls.maxDistance = 12;
+      controls.maxPolarAngle = Math.PI * 0.47;
+      controls.target.set(0, 0, 0);
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(4, 8, 5);
+      scene.add(dirLight);
+      const rimLight = new THREE.PointLight(0xc6ff4a, 1.4, 18);
+      rimLight.position.set(0, 3.5, 0);
+      scene.add(rimLight);
+
+      // Base plate
+      const baseGeo = new THREE.CylinderGeometry(3.85, 3.95, 0.22, 64);
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x101420, metalness: 0.45, roughness: 0.55 });
+      const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+      baseMesh.position.y = -0.14;
+      scene.add(baseMesh);
+
+      // Outer ring rim
+      const outerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(3.15, 0.045, 16, 78),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 })
+      );
+      outerRim.rotation.x = Math.PI / 2;
+      outerRim.position.y = 0.02;
+      scene.add(outerRim);
+
+      // Inner rotating group
+      const innerGroup = new THREE.Group();
+      scene.add(innerGroup);
+
+      const innerPlate = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.55, 2.55, 0.16, 64),
+        new THREE.MeshStandardMaterial({ color: 0x141b2d, metalness: 0.5, roughness: 0.45 })
+      );
+      innerPlate.position.y = 0.02;
+      innerGroup.add(innerPlate);
+
+      const innerRim = new THREE.Mesh(
+        new THREE.TorusGeometry(2.05, 0.04, 16, 78),
+        new THREE.MeshStandardMaterial({ color: 0x3ddc84, emissive: 0x14532d, emissiveIntensity: 0.6, metalness: 0.5, roughness: 0.3 })
+      );
+      innerRim.rotation.x = Math.PI / 2;
+      innerRim.position.y = 0.12;
+      innerGroup.add(innerRim);
+
+      // Center hub
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.62, 0.28, 32),
+        new THREE.MeshStandardMaterial({ color: 0xc6ff4a, emissive: 0x4d7c0f, emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.25 })
+      );
+      hub.position.y = 0.14;
+      scene.add(hub);
+
+      // Letter tiles
+      const outerTiles = [];
+      const innerTiles = [];
+      const tileGeo = new THREE.BoxGeometry(0.52, 0.08, 0.52);
+
+      for (let i = 0; i < 26; i++) {
+        const angle = i * STEP;
+        const ch = LETTERS[i];
+
+        // Outer tile (fixed)
+        const outerTex = makeLetterTexture(ch, '#161926', '#F4F4EF', '#475569');
+        const outerMat = new THREE.MeshStandardMaterial({ map: outerTex, roughness: 0.4, metalness: 0.2 });
+        const outerTile = new THREE.Mesh(tileGeo, outerMat);
+        outerTile.position.set(3.15 * Math.sin(angle), 0.04, -3.15 * Math.cos(angle));
+        outerTile.rotation.y = -angle;
+        outerTile.userData = { index: i };
+        scene.add(outerTile);
+        outerTiles.push(outerTile);
+
+        // Inner tile (rotates with innerGroup)
+        const innerTex = makeLetterTexture(ch, '#0f1f18', '#C6FF4A', '#3DDC84');
+        const innerMat = new THREE.MeshStandardMaterial({ map: innerTex, roughness: 0.35, metalness: 0.25 });
+        const innerTile = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), innerMat);
+        innerTile.position.set(2.05 * Math.sin(angle), 0.14, -2.05 * Math.cos(angle));
+        innerTile.rotation.y = -angle;
+        innerGroup.add(innerTile);
+        innerTiles.push(innerTile);
+      }
+
+      // Active radial beam
+      const beamGroup = new THREE.Group();
+      const beamMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.05, 1.35),
+        new THREE.MeshBasicMaterial({ color: 0xc6ff4a, transparent: true, opacity: 0.85 })
+      );
+      beamMesh.position.set(0, 0.18, -2.6);
+      beamGroup.add(beamMesh);
+      scene.add(beamGroup);
+
+      let targetRotationY = 0;
+      let currentDelta = 3;
+      let activeIdx = 0;
+
+      function updateHighlights() {
+        const mappedIdx = (activeIdx + currentDelta) % 26;
+        outerTiles.forEach((t, i) => {
+          const isAct = i === activeIdx;
+          t.position.y = isAct ? 0.14 : 0.04;
+          t.scale.setScalar(isAct ? 1.18 : 1.0);
+        });
+        innerTiles.forEach((t, i) => {
+          const isAct = i === mappedIdx;
+          t.position.y = isAct ? 0.24 : 0.14;
+          t.scale.setScalar(isAct ? 1.2 : 1.0);
+        });
+        beamGroup.rotation.y = -activeIdx * STEP;
+      }
+
+      // Raycasting for clicking outer letters
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      function onPointerDown(e) {
+        downPos = { x: e.clientX, y: e.clientY };
+      }
+
+      function onPointerUp(e) {
+        const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (dist > 6) return; // ignore orbit drags
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(outerTiles);
+        if (hits.length > 0) {
+          onSelectIndex(hits[0].object.userData.index);
+        }
+      }
+
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+      // Resize observer
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        // Shortest-angle smooth interpolation
+        let diff = targetRotationY - innerGroup.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        innerGroup.rotation.y += diff * 0.12;
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      return {
+        update(delta, idx) {
+          currentDelta = delta;
+          activeIdx = idx;
+          targetRotationY = delta * STEP;
+          updateHighlights();
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0, 0, 0);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+          renderer.domElement.removeEventListener('pointerup', onPointerUp);
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('caesar3d-ready'));
+  </script>
+  <script src="nav.js?v=12"></script>
+</body>
+</html>

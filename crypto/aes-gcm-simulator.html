@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator AES-256-GCM (AEAD) — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-sm shrink-0 shadow-lg shadow-brand-acc/20">
+          AES
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-digital</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              06 · AES-GCM
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator AES-256-GCM (AEAD)
+            </h1>
+            <button
+              type="button"
+              @click="drawerOpen = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Standar enkripsi simetris modern dengan autentikasi bawaan (<span class="text-emerald-400 font-mono">AEAD</span>). Tetap menjadi tulang punggung enkripsi data pada skema <span class="text-brand-tx font-medium">Hybrid Post-Quantum (PQC)</span>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="inline-flex p-1 rounded-xl bg-brand-panel card-border self-start sm:self-center shrink-0">
+        <button
+          type="button"
+          @click="switchMode('encrypt')"
+          :class="mode === 'encrypt' ? 'bg-emerald-500 text-slate-950 font-semibold shadow' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-3.5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer"
+        >
+          Enkripsi (AEAD)
+        </button>
+        <button
+          type="button"
+          @click="switchMode('decrypt')"
+          :class="mode === 'decrypt' ? 'bg-amber-500 text-slate-950 font-semibold shadow' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-3.5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer"
+        >
+          Dekripsi &amp; Verifikasi
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Key, Nonce, AAD & Input -->
+      <section class="lg:col-span-6 space-y-5">
+
+        <!-- Key & Nonce Card -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+          <!-- 256-bit Key -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="aes-key" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+                Kunci Simetris 256-bit (64 Hex)
+              </label>
+              <button
+                type="button"
+                @click="randomizeKey"
+                class="px-2.5 py-1 rounded-lg bg-brand-panel2 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-brand-acc transition-colors cursor-pointer"
+              >
+                Acak Kunci 256-bit
+              </button>
+            </div>
+            <input
+              id="aes-key"
+              v-model="keyHex"
+              type="text"
+              spellcheck="false"
+              placeholder="64 karakter hex (32 byte)..."
+              class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-mono text-brand-tx"
+            />
+            <p v-if="!isKeyValid" class="text-[11px] font-mono text-rose-400">
+              Kunci harus tepat 64 karakter heksadesimal (0-9, a-f) = 256 bit.
+            </p>
+          </div>
+
+          <!-- 96-bit Nonce / IV -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between gap-2">
+              <label for="aes-iv" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+                Nonce / IV 96-bit (24 Hex)
+              </label>
+              <button
+                type="button"
+                @click="randomizeIv"
+                class="px-2.5 py-1 rounded-lg bg-brand-panel2 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-emerald-300 transition-colors cursor-pointer"
+              >
+                Acak Nonce 96-bit
+              </button>
+            </div>
+            <input
+              id="aes-iv"
+              v-model="ivHex"
+              type="text"
+              spellcheck="false"
+              placeholder="24 karakter hex (12 byte)..."
+              class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-mono text-brand-tx"
+            />
+            <p v-if="!isIvValid" class="text-[11px] font-mono text-rose-400">
+              Nonce/IV standar GCM harus tepat 24 karakter heksadesimal = 96 bit (12 byte).
+            </p>
+            <p v-else class="text-[11px] text-brand-mut">
+              Aturan emas GCM: <span class="text-amber-300">Jangan pernah memakai ulang Nonce yang sama</span> dengan kunci yang sama.
+            </p>
+          </div>
+
+          <!-- AAD (Additional Authenticated Data) -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between gap-2">
+              <label for="aes-aad" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+                AAD — Metadata Terautentikasi (Opsional)
+              </label>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-brand-mut">Tidak Dienkripsi</span>
+            </div>
+            <input
+              id="aes-aad"
+              v-model="aadText"
+              type="text"
+              spellcheck="false"
+              placeholder="Contoh: header=v1;sender=alice"
+              class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-mono text-brand-tx"
+            />
+            <p class="text-[11px] text-brand-mut">
+              AAD ikut dilindungi oleh Auth Tag. Jika AAD diubah saat dekripsi, verifikasi akan langsung gagal.
+            </p>
+          </div>
+        </div>
+
+        <!-- Input Textarea Card -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="aes-input" class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              {{ mode === 'encrypt' ? 'Plaintext (Data Asli UTF-8)' : 'Ciphertext + Auth Tag (Hex)' }}
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                v-if="mode === 'decrypt'"
+                type="button"
+                @click="tamperOneBit"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] font-mono text-rose-300 transition-colors cursor-pointer"
+              >
+                Simulasi Tamper (Ubah 1 Bit)
+              </button>
+              <button
+                type="button"
+                @click="resetSample"
+                class="text-xs font-mono text-brand-mut hover:text-brand-acc transition-colors cursor-pointer"
+              >
+                Reset Contoh
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            v-if="mode === 'encrypt'"
+            id="aes-input"
+            v-model="plaintext"
+            rows="4"
+            placeholder="Ketik pesan rahasia yang ingin dienkripsi..."
+            class="w-full bg-brand-bg border border-white/10 focus:border-emerald-400/60 focus:outline-none rounded-xl p-3.5 text-sm font-mono text-brand-tx resize-y"
+          ></textarea>
+
+          <textarea
+            v-else
+            id="aes-input"
+            v-model="decryptHexInput"
+            rows="4"
+            spellcheck="false"
+            placeholder="Tempel gabungan Ciphertext + Auth Tag (Hex)..."
+            class="w-full bg-brand-bg border border-white/10 focus:border-amber-400/60 focus:outline-none rounded-xl p-3.5 text-xs font-mono text-brand-tx resize-y"
+          ></textarea>
+
+          <div class="flex items-center justify-between text-xs font-mono text-brand-mut">
+            <span v-if="mode === 'encrypt'">{{ plaintextByteLen }} byte UTF-8</span>
+            <span v-else>{{ decryptByteLen }} byte (termasuk 16 byte Auth Tag)</span>
+            <span>Web Crypto API · AES-256-GCM</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Hero Output & AEAD Formula -->
+      <section class="lg:col-span-6 space-y-5">
+
+        <!-- Hero Output Card: Encrypt Mode -->
+        <div
+          v-if="mode === 'encrypt'"
+          class="rounded-2xl p-6 shadow-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/45 to-teal-950/35 backdrop-blur-[2px] space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-white/85">
+              Hasil Enkripsi AEAD (Ciphertext + Tag)
+            </span>
+            <button
+              type="button"
+              @click="copyCombined"
+              class="px-3 py-1 rounded-lg bg-black/25 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin ✓' : 'Salin Hex' }}
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-wider text-white/75 mb-1">
+                Ciphertext ({{ ciphertextByteLen }} byte)
+              </div>
+              <div class="min-h-[56px] bg-black/25 rounded-xl p-3 font-mono text-xs sm:text-sm text-white break-all leading-relaxed">
+                {{ ciphertextHex || '—' }}
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-wider text-white/75 mb-1">
+                Authentication Tag (128-bit / 16 byte)
+              </div>
+              <div class="bg-black/30 rounded-xl p-3 font-mono text-xs sm:text-sm text-brand-acc break-all">
+                {{ authTagHex || '—' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-xs font-mono text-white/80">
+              Total paket: {{ ciphertextByteLen + 16 }} byte
+            </span>
+            <button
+              type="button"
+              @click="sendToDecrypt"
+              class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-mono text-white font-semibold transition-colors cursor-pointer"
+            >
+              Uji Dekripsi →
+            </button>
+          </div>
+        </div>
+
+        <!-- Hero Output Card: Decrypt Mode -->
+        <div
+          v-else
+          :class="decryptStatus === 'ok'
+            ? 'from-amber-950/45 to-orange-950/35 border-amber-500/30 backdrop-blur-[2px]'
+            : 'from-rose-950/50 to-red-950/40 border-rose-500/40 backdrop-blur-[2px]'"
+          class="rounded-2xl p-6 shadow-xl border bg-gradient-to-br space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest text-white/90">
+              {{ decryptStatus === 'ok' ? 'Dekripsi & Verifikasi Berhasil' : 'Verifikasi Auth Tag Gagal!' }}
+            </span>
+            <span
+              :class="decryptStatus === 'ok' ? 'bg-emerald-950/60 text-emerald-300 border-emerald-400/40' : 'bg-black/40 text-rose-200 border-rose-300/40'"
+              class="px-2.5 py-0.5 rounded-full border text-[11px] font-mono"
+            >
+              {{ decryptStatus === 'ok' ? '✓ Tag Valid' : '✕ Tampered / Invalid' }}
+            </span>
+          </div>
+
+          <div v-if="decryptStatus === 'ok'" class="min-h-[110px] bg-black/25 rounded-xl p-4 font-mono text-sm sm:text-base text-white break-words leading-relaxed">
+            {{ decryptedText }}
+          </div>
+
+          <div v-else class="min-h-[110px] bg-black/30 rounded-xl p-4 space-y-2">
+            <p class="text-sm font-semibold text-white">
+              Data ditolak oleh AES-GCM!
+            </p>
+            <p class="text-xs text-white/85 leading-relaxed">
+              {{ decryptError }}
+            </p>
+            <p class="text-[11px] font-mono text-rose-200/90">
+              Inilah kekuatan AEAD: jika 1 bit saja pada Ciphertext, Auth Tag, AAD, Nonce, atau Kunci berubah, dekripsi langsung dibatalkan sebelum data rusak diproses.
+            </p>
+          </div>
+        </div>
+
+        <!-- AEAD Architecture & Info Drawer Trigger -->
+        <div class="bg-emerald-950/30 border border-emerald-500/25 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-300">
+              Arsitektur AEAD (CTR + GHASH)
+            </span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              NIST SP 800-38D
+            </span>
+          </div>
+
+          <div class="bg-brand-bg/80 rounded-xl p-3.5 font-mono text-xs text-emerald-300 space-y-1.5 border border-white/5">
+            <div>1. Enkripsi : C = P ⊕ AES-256(Key, Nonce || Counter)</div>
+            <div>2. Integritas: Tag = GHASH(H, AAD, C) ⊕ AES-256(Key, Nonce || 0)</div>
+          </div>
+
+          <p class="text-xs text-brand-mut">
+            Menjamin kerahasiaan sekaligus keaslian data dalam satu operasi.
+          </p>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Packet Anatomy & Hybrid PQC Context -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Packet Anatomy -->
+      <div class="lg:col-span-7 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-brand-tx">Anatomi Paket Data AES-GCM</h2>
+          <span class="text-[11px] font-mono text-brand-mut">Yang dikirim lewat jaringan</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
+          <div class="rounded-xl p-3 bg-brand-panel2 border border-emerald-500/30 space-y-1">
+            <div class="text-[10px] uppercase text-emerald-300">1. Nonce / IV</div>
+            <div class="font-bold text-brand-tx">12 Byte</div>
+            <div class="text-[10px] text-brand-mut">Terbuka (Unik)</div>
+          </div>
+          <div class="rounded-xl p-3 bg-brand-panel2 border border-white/10 space-y-1">
+            <div class="text-[10px] uppercase text-brand-mut">2. AAD</div>
+            <div class="font-bold text-brand-tx">{{ aadByteLen }} Byte</div>
+            <div class="text-[10px] text-brand-mut">Header Terbuka</div>
+          </div>
+          <div class="rounded-xl p-3 bg-brand-panel2 border border-teal-500/30 space-y-1">
+            <div class="text-[10px] uppercase text-teal-300">3. Ciphertext</div>
+            <div class="font-bold text-brand-tx">{{ ciphertextByteLen }} Byte</div>
+            <div class="text-[10px] text-brand-mut">Terenkripsi</div>
+          </div>
+          <div class="rounded-xl p-3 bg-brand-panel2 border border-brand-acc/40 space-y-1">
+            <div class="text-[10px] uppercase text-brand-acc">4. Auth Tag</div>
+            <div class="font-bold text-brand-tx">16 Byte</div>
+            <div class="text-[10px] text-brand-mut">Segel Integritas</div>
+          </div>
+        </div>
+
+        <p class="text-xs text-brand-mut leading-relaxed">
+          Hanya <span class="text-brand-tx font-medium">Nonce, AAD, Ciphertext, dan Auth Tag</span> yang dikirim melalui jaringan publik. <span class="text-emerald-300 font-medium">Kunci Simetris 256-bit</span> tidak pernah dikirim dalam bentuk terbuka.
+        </p>
+      </div>
+
+      <!-- Hybrid PQC Bridge -->
+      <div class="lg:col-span-5 bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-brand-tx">Jembatan ke Era Kuantum (Hybrid PQC)</h2>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-acc/15 text-brand-acc border border-brand-acc/30">TLS 1.3 / PQC</span>
+        </div>
+        <p class="text-xs text-brand-mut leading-relaxed">
+          Komputer kuantum (Algoritma Shor) dapat memecahkan pertukaran kunci klasik (RSA/ECC), tetapi <span class="text-brand-tx font-medium">AES-256-GCM tetap aman</span> (Algoritma Grover hanya memangkas kekuatan efektifnya menjadi 128-bit).
+        </p>
+        <div class="bg-brand-bg rounded-xl p-3 border border-white/10 font-mono text-[11px] text-brand-tx space-y-1">
+          <div class="text-brand-acc">Skema Hybrid Modern:</div>
+          <div>• Kunci Sesi (256-bit) → dibungkus <span class="text-emerald-300">ML-KEM (PQC)</span></div>
+          <div>• Data / Payload → dienkripsi <span class="text-emerald-300">AES-256-GCM</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D AES State Matrix (Three.js) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Visualisasi 3D Matriks State AES (Blok 16-Byte Pertama)
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Lihat bagaimana 16 byte pertama pesan Anda diacak dalam matriks 4×4 melalui 4 operasi inti AES: <code class="font-mono text-emerald-300">SubBytes</code>, <code class="font-mono text-emerald-300">ShiftRows</code>, <code class="font-mono text-emerald-300">MixColumns</code>, dan <code class="font-mono text-brand-acc">AddRoundKey</code>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="toggleAesAnim"
+            :class="isAesAnimating ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-acc/15 text-brand-acc border-brand-acc/30 hover:bg-brand-acc/25'"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            {{ isAesAnimating ? '■ Hentikan' : '▶ Putar 1 Ronde' }}
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <!-- Step Selector Pills -->
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="st in aesSteps"
+          :key="st.id"
+          type="button"
+          @click="aesStep = st.id"
+          :class="aesStep === st.id ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+          class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+        >
+          {{ st.label }}
+        </button>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="aes3dContainer" class="w-full h-[350px] sm:h-[390px] cursor-grab active:cursor-grabbing"></div>
+
+        <!-- HUD Overlay: Active Step Description -->
+        <div class="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap justify-between gap-2">
+          <div class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs max-w-md">
+            <div class="text-[10px] uppercase tracking-wider text-brand-acc">{{ activeAesStepInfo.label }}</div>
+            <div class="text-brand-tx mt-0.5 font-sans text-xs">{{ activeAesStepInfo.desc }}</div>
+          </div>
+        </div>
+
+        <div v-if="webglError" class="pointer-events-none absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-mono">
+          {{ webglError }}
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev/Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Modul Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-Over Info Drawer -->
+    <transition name="drawer-fade">
+      <div
+        v-if="drawerOpen"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="drawerOpen = false"
+      >
+        <aside class="w-full max-w-lg h-dvh bg-brand-panel border-l border-white/10 flex flex-col shadow-2xl">
+          <!-- Sticky Full-Bleed Header -->
+          <div class="shrink-0 px-6 py-4 bg-brand-panel2 border-b border-white/10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-xs">
+                AES
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Dokumentasi Modul 06</div>
+                <h2 class="text-base font-bold text-brand-tx">Cara Kerja AES-256-GCM</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="drawerOpen = false"
+              aria-label="Tutup panel informasi"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">1. Apa itu AEAD?</h3>
+              <p>
+                <strong class="text-brand-tx">AEAD (Authenticated Encryption with Associated Data)</strong> menggabungkan dua hal sekaligus: <span class="text-emerald-300">kerahasiaan</span> (data tidak bisa dibaca tanpa kunci) dan <span class="text-emerald-300">integritas/autentikasi</span> (penerima yakin data tidak diubah di tengah jalan).
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">2. Mengapa GCM (Galois/Counter Mode)?</h3>
+              <p>
+                AES-GCM memadukan mode <strong class="text-brand-tx">CTR (Counter)</strong> yang mengubah block cipher AES menjadi stream cipher super cepat (bisa diparalelkan di CPU modern dengan instruksi AES-NI), lalu menghitung <strong class="text-brand-tx">GHASH</strong> di medan Galois untuk menghasilkan <span class="text-brand-acc font-mono">Authentication Tag 128-bit</span>.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">3. Bahaya Nonce Reuse</h3>
+              <p>
+                Nonce 96-bit tidak perlu dirahasiakan, tetapi <strong class="text-amber-300">wajib unik</strong> untuk setiap pesan yang memakai kunci yang sama. Jika Nonce dipakai ulang dua kali dengan kunci yang sama, penyerang bisa melakukan XOR pada dua ciphertext dan bahkan memulihkan kunci autentikasi GHASH.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">4. Peran AES-256-GCM di Era Post-Quantum</h3>
+              <p>
+                Dalam arsitektur <strong class="text-brand-tx">Hybrid PQC</strong>, algoritma asimetris tahan-kuantum seperti <span class="text-emerald-300 font-mono">ML-KEM</span> hanya dipakai untuk menyepakati/membungkus <em>Shared Key</em> 256-bit. Setelah kunci bersama terbentuk, seluruh lalu lintas data tetap dienkripsi menggunakan <span class="text-emerald-300 font-mono">AES-256-GCM</span> karena kecepatannya dan ketahanannya terhadap komputer kuantum.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script src="nav.js?v=12"></script>
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hexToBytes(hex) {
+      const clean = hex.replace(/\s+/g, '').toLowerCase();
+      if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2 !== 0) return null;
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function randomHex(byteLen) {
+      const buf = new Uint8Array(byteLen);
+      crypto.getRandomValues(buf);
+      return bytesToHex(buf);
+    }
+
+    createApp({
+      setup() {
+        const mode = ref('encrypt');
+        const drawerOpen = ref(false);
+        const copied = ref(false);
+
+        const keyHex = ref('4f8c2a91e7b304d619a5c8f20e73b14a9d62c085f1e4a73b28d90c6e5a1f4b72');
+        const ivHex = ref('a1b2c3d4e5f60718293a4b5c');
+        const aadText = ref('header=v1;alg=AES-256-GCM');
+        const plaintext = ref('Transfer Rp 5.000.000 ke Rekening 1234567890');
+
+        const ciphertextHex = ref('');
+        const authTagHex = ref('');
+        const decryptHexInput = ref('');
+        const decryptedText = ref('');
+        const decryptStatus = ref('ok');
+        const decryptError = ref('');
+        const aes3dContainer = ref(null);
+        const aesStep = ref('input');
+        const isAesAnimating = ref(false);
+        const webglError = ref('');
+        let aesAnimTimer = null;
+        let aes3dApi = null;
+
+        const aesSteps = [
+          { id: 'input', label: '1. Input State', desc: '16 byte pertama plaintext disusun ke dalam matriks 4×4 (urutan kolom).' },
+          { id: 'subbytes', label: '2. SubBytes', desc: 'Setiap byte diganti secara non-linear menggunakan tabel AES S-Box.' },
+          { id: 'shiftrows', label: '3. ShiftRows', desc: 'Baris 1–3 digeser ke kiri sejauh 1, 2, dan 3 kolom untuk difusi horizontal.' },
+          { id: 'mixcolumns', label: '4. MixColumns', desc: 'Setiap kolom dicampur secara matematis di medan Galois GF(2⁸).' },
+          { id: 'addroundkey', label: '5. AddRoundKey', desc: 'Matriks state di-XOR dengan 16 byte pertama kunci rahasia Anda.' },
+        ];
+
+        const activeAesStepInfo = computed(() =>
+          aesSteps.find((s) => s.id === aesStep.value) || aesSteps[0]
+        );
+
+        const isKeyValid = computed(() => /^[0-9a-fA-F]{64}$/.test(keyHex.value.trim()));
+        const isIvValid = computed(() => /^[0-9a-fA-F]{24}$/.test(ivHex.value.trim()));
+
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+
+        const plaintextByteLen = computed(() => encoder.encode(plaintext.value).length);
+        const aadByteLen = computed(() => encoder.encode(aadText.value).length);
+        const ciphertextByteLen = computed(() => (ciphertextHex.value ? ciphertextHex.value.length / 2 : 0));
+        const decryptByteLen = computed(() => {
+          const clean = decryptHexInput.value.replace(/\s+/g, '');
+          return Math.floor(clean.length / 2);
+        });
+
+        async function runEncrypt() {
+          if (!isKeyValid.value || !isIvValid.value) {
+            ciphertextHex.value = '';
+            authTagHex.value = '';
+            return;
+          }
+          try {
+            const keyBytes = hexToBytes(keyHex.value.trim());
+            const ivBytes = hexToBytes(ivHex.value.trim());
+            const ptBytes = encoder.encode(plaintext.value);
+            const aadBytes = encoder.encode(aadText.value);
+
+            const cryptoKey = await crypto.subtle.importKey(
+              'raw',
+              keyBytes,
+              { name: 'AES-GCM' },
+              false,
+              ['encrypt']
+            );
+
+            const params = { name: 'AES-GCM', iv: ivBytes, tagLength: 128 };
+            if (aadBytes.length > 0) params.additionalData = aadBytes;
+
+            const encryptedBuf = await crypto.subtle.encrypt(params, cryptoKey, ptBytes);
+            const fullBytes = new Uint8Array(encryptedBuf);
+            const ctBytes = fullBytes.slice(0, fullBytes.length - 16);
+            const tagBytes = fullBytes.slice(fullBytes.length - 16);
+
+            ciphertextHex.value = bytesToHex(ctBytes);
+            authTagHex.value = bytesToHex(tagBytes);
+          } catch (err) {
+            ciphertextHex.value = '';
+            authTagHex.value = '';
+          }
+        }
+
+        async function runDecrypt() {
+          if (!isKeyValid.value || !isIvValid.value) {
+            decryptStatus.value = 'error';
+            decryptError.value = 'Kunci (64 hex) atau Nonce/IV (24 hex) tidak valid.';
+            return;
+          }
+          const combinedBytes = hexToBytes(decryptHexInput.value);
+          if (!combinedBytes || combinedBytes.length < 16) {
+            decryptStatus.value = 'error';
+            decryptError.value = 'Input hex tidak valid atau panjangnya kurang dari 16 byte (Auth Tag minimal 16 byte).';
+            return;
+          }
+          try {
+            const keyBytes = hexToBytes(keyHex.value.trim());
+            const ivBytes = hexToBytes(ivHex.value.trim());
+            const aadBytes = encoder.encode(aadText.value);
+
+            const cryptoKey = await crypto.subtle.importKey(
+              'raw',
+              keyBytes,
+              { name: 'AES-GCM' },
+              false,
+              ['decrypt']
+            );
+
+            const params = { name: 'AES-GCM', iv: ivBytes, tagLength: 128 };
+            if (aadBytes.length > 0) params.additionalData = aadBytes;
+
+            const plainBuf = await crypto.subtle.decrypt(params, cryptoKey, combinedBytes);
+            decryptedText.value = decoder.decode(plainBuf);
+            decryptStatus.value = 'ok';
+            decryptError.value = '';
+          } catch (err) {
+            decryptedText.value = '';
+            decryptStatus.value = 'error';
+            decryptError.value = 'Authentication Tag tidak cocok! Ciphertext, Tag, AAD, Nonce, atau Kunci telah berubah.';
+          }
+        }
+
+        function randomizeKey() {
+          keyHex.value = randomHex(32);
+        }
+
+        function randomizeIv() {
+          ivHex.value = randomHex(12);
+        }
+
+        function switchMode(nextMode) {
+          if (nextMode === 'decrypt' && !decryptHexInput.value && (ciphertextHex.value || authTagHex.value)) {
+            decryptHexInput.value = ciphertextHex.value + authTagHex.value;
+          }
+          mode.value = nextMode;
+        }
+
+        function sendToDecrypt() {
+          decryptHexInput.value = ciphertextHex.value + authTagHex.value;
+          mode.value = 'decrypt';
+        }
+
+        function tamperOneBit() {
+          const clean = decryptHexInput.value.replace(/\s+/g, '');
+          if (clean.length < 2) return;
+          const firstByte = parseInt(clean.slice(0, 2), 16) ^ 0x01;
+          decryptHexInput.value = firstByte.toString(16).padStart(2, '0') + clean.slice(2);
+        }
+
+        function resetSample() {
+          keyHex.value = '4f8c2a91e7b304d619a5c8f20e73b14a9d62c085f1e4a73b28d90c6e5a1f4b72';
+          ivHex.value = 'a1b2c3d4e5f60718293a4b5c';
+          aadText.value = 'header=v1;alg=AES-256-GCM';
+          plaintext.value = 'Transfer Rp 5.000.000 ke Rekening 1234567890';
+          if (mode.value === 'decrypt') {
+            runEncrypt().then(() => {
+              decryptHexInput.value = ciphertextHex.value + authTagHex.value;
+            });
+          }
+        }
+
+        async function copyCombined() {
+          const combined = ciphertextHex.value + authTagHex.value;
+          if (!combined) return;
+          try {
+            await navigator.clipboard.writeText(combined);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {}
+        }
+
+        watch([keyHex, ivHex, aadText, plaintext], () => {
+          if (mode.value === 'encrypt') runEncrypt();
+          else runDecrypt();
+        });
+
+        watch([mode, decryptHexInput], () => {
+          if (mode.value === 'encrypt') runEncrypt();
+          else runDecrypt();
+        });
+
+        const AES_SBOX = [
+          0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+          0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+          0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+          0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+          0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+          0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+          0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+          0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+          0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+          0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+          0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+          0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+          0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+          0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+          0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+          0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+        ];
+
+        function xtime(a) {
+          return ((a << 1) ^ ((a & 0x80) ? 0x1b : 0)) & 0xff;
+        }
+
+        function computeAesStateBytes() {
+          const pt = encoder.encode(plaintext.value);
+          const state = new Array(16).fill(0);
+          for (let i = 0; i < 16 && i < pt.length; i++) state[i] = pt[i];
+
+          if (aesStep.value === 'input') return state;
+
+          // SubBytes
+          for (let i = 0; i < 16; i++) state[i] = AES_SBOX[state[i]];
+          if (aesStep.value === 'subbytes') return state;
+
+          // ShiftRows (column-major: index = col*4 + row)
+          const sr = [...state];
+          for (let r = 1; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              sr[c * 4 + r] = state[((c + r) % 4) * 4 + r];
+            }
+          }
+          if (aesStep.value === 'shiftrows') return sr;
+
+          // MixColumns
+          const mc = [...sr];
+          for (let c = 0; c < 4; c++) {
+            const i = c * 4;
+            const a0 = sr[i], a1 = sr[i + 1], a2 = sr[i + 2], a3 = sr[i + 3];
+            const t = a0 ^ a1 ^ a2 ^ a3;
+            mc[i]     = a0 ^ t ^ xtime(a0 ^ a1);
+            mc[i + 1] = a1 ^ t ^ xtime(a1 ^ a2);
+            mc[i + 2] = a2 ^ t ^ xtime(a2 ^ a3);
+            mc[i + 3] = a3 ^ t ^ xtime(a3 ^ a0);
+          }
+          if (aesStep.value === 'mixcolumns') return mc;
+
+          // AddRoundKey
+          const kb = hexToBytes(keyHex.value.trim()) || new Uint8Array(16);
+          for (let i = 0; i < 16; i++) mc[i] ^= (kb[i] || 0);
+          return mc;
+        }
+
+        function stopAesAnim() {
+          if (aesAnimTimer) {
+            clearInterval(aesAnimTimer);
+            aesAnimTimer = null;
+          }
+          isAesAnimating.value = false;
+        }
+
+        function toggleAesAnim() {
+          if (isAesAnimating.value) {
+            stopAesAnim();
+            return;
+          }
+          isAesAnimating.value = true;
+          let idx = 0;
+          const step = () => {
+            aesStep.value = aesSteps[idx].id;
+            idx++;
+            if (idx >= aesSteps.length) {
+              stopAesAnim();
+            }
+          };
+          step();
+          aesAnimTimer = setInterval(step, 1100);
+        }
+
+        function resetCamera3D() {
+          if (aes3dApi) aes3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!aes3dApi) return;
+          aes3dApi.update(computeAesStateBytes(), aesStep.value);
+        }
+
+        watch([plaintext, keyHex, aesStep], sync3D);
+
+        function mount3D() {
+          if (!aes3dContainer.value || !window.__initAes3D || aes3dApi) return;
+          try {
+            aes3dApi = window.__initAes3D(aes3dContainer.value);
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          runEncrypt();
+          mount3D();
+          window.addEventListener('aes3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          stopAesAnim();
+          window.removeEventListener('aes3d-ready', mount3D);
+          if (aes3dApi) aes3dApi.dispose();
+        });
+
+        return {
+          mode,
+          drawerOpen,
+          copied,
+          keyHex,
+          ivHex,
+          aadText,
+          plaintext,
+          ciphertextHex,
+          authTagHex,
+          decryptHexInput,
+          decryptedText,
+          decryptStatus,
+          decryptError,
+          aes3dContainer,
+          aesStep,
+          aesSteps,
+          activeAesStepInfo,
+          isAesAnimating,
+          webglError,
+          isKeyValid,
+          isIvValid,
+          plaintextByteLen,
+          aadByteLen,
+          ciphertextByteLen,
+          decryptByteLen,
+          randomizeKey,
+          randomizeIv,
+          switchMode,
+          sendToDecrypt,
+          tamperOneBit,
+          resetSample,
+          copyCombined,
+          toggleAesAnim,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    function makeByteTexture(hexStr, accentColor, bgColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 128, 128);
+
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, 116, 116);
+
+      ctx.fillStyle = '#F4F4EF';
+      ctx.font = 'bold 48px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hexStr.toUpperCase(), 64, 66);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    window.__initAes3D = function (container) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(0, 1.2, 6.8);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 4.0;
+      controls.maxDistance = 12;
+      controls.target.set(0, 0, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(4, 6, 6);
+      scene.add(dirLight);
+
+      const cubes = [];
+      const targetPos = [];
+      const targetRotY = [];
+      const cubeGeo = new THREE.BoxGeometry(0.82, 0.82, 0.82);
+
+      // 16 cubes in column-major 4x4 grid
+      for (let i = 0; i < 16; i++) {
+        const col = Math.floor(i / 4);
+        const row = i % 4;
+        const x = (col - 1.5) * 1.08;
+        const y = (1.5 - row) * 1.08;
+
+        const mat = new THREE.MeshStandardMaterial({
+          map: makeByteTexture('00', '#334155', '#141926'),
+          roughness: 0.35,
+          metalness: 0.25,
+        });
+        const mesh = new THREE.Mesh(cubeGeo, mat);
+        mesh.position.set(x, y, 0);
+        scene.add(mesh);
+        cubes.push(mesh);
+        targetPos.push(new THREE.Vector3(x, y, 0));
+        targetRotY.push(0);
+      }
+
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        for (let i = 0; i < 16; i++) {
+          cubes[i].position.lerp(targetPos[i], 0.14);
+          cubes[i].rotation.y += (targetRotY[i] - cubes[i].rotation.y) * 0.14;
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      const stepColors = {
+        input: { border: '#475569', bg: '#141926' },
+        subbytes: { border: '#3DDC84', bg: '#0f241b' },
+        shiftrows: { border: '#38BDF8', bg: '#0f1e2e' },
+        mixcolumns: { border: '#A78BFA', bg: '#1e1633' },
+        addroundkey: { border: '#C6FF4A', bg: '#1c260f' },
+      };
+
+      return {
+        update(bytes16, stepId) {
+          const palette = stepColors[stepId] || stepColors.input;
+          for (let i = 0; i < 16; i++) {
+            const col = Math.floor(i / 4);
+            const row = i % 4;
+            const x = (col - 1.5) * 1.08;
+            const y = (1.5 - row) * 1.08;
+            const z = stepId === 'mixcolumns' ? Math.sin(col * 1.2) * 0.25 : 0;
+
+            targetPos[i].set(x, y, z);
+            targetRotY[i] = stepId === 'subbytes' ? Math.PI * 2 : 0;
+
+            const hex = (bytes16[i] || 0).toString(16).padStart(2, '0');
+            const oldMap = cubes[i].material.map;
+            cubes[i].material.map = makeByteTexture(hex, palette.border, palette.bg);
+            cubes[i].material.needsUpdate = true;
+            if (oldMap) oldMap.dispose();
+          }
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0, 0, 0);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('aes3d-ready'));
+  </script>
+</body>
+</html>

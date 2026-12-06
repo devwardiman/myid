@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator ML-KEM (Lattice / LWE) — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-sm shrink-0 shadow-lg shadow-brand-acc/20">
+          PQC
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-kuantum</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              09 · ML-KEM (LATTICE)
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator ML-KEM (Lattice / LWE)
+            </h1>
+            <button
+              type="button"
+              @click="drawerOpen = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Standar Post-Quantum (<span class="text-emerald-400 font-mono">NIST FIPS 203 / Kyber</span>): membungkus kunci rahasia menggunakan masalah kisi (<span class="text-brand-tx font-medium">Learning With Errors</span>) yang tahan terhadap Algoritma Shor.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        @click="regenerateAll"
+        class="self-start sm:self-center shrink-0 px-4 py-2.5 rounded-xl bg-brand-panel hover:bg-brand-panel2 card-border text-xs font-mono text-brand-acc transition-colors cursor-pointer"
+      >
+        Acak Keypair &amp; Noise Baru
+      </button>
+    </header>
+
+    <!-- 3-Step KEM Pipeline -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Step 1: Alice KeyGen -->
+      <section class="lg:col-span-4 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono font-bold text-xs flex items-center justify-center">1</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Alice · KeyGen</h2>
+              <p class="text-[11px] text-brand-mut">Buat Kunci Kisi (q = {{ q }})</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">LWE</span>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-2">
+          <div class="text-brand-mut">Matriks Publik A (4×4 mod {{ q }}):</div>
+          <div class="grid grid-cols-4 gap-1 text-center text-[11px] text-brand-tx/90">
+            <template v-for="(row, rIdx) in A" :key="rIdx">
+              <span v-for="(val, cIdx) in row" :key="cIdx" class="bg-brand-panel2 rounded py-1">{{ val }}</span>
+            </template>
+          </div>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-amber-500/25 font-mono text-xs space-y-1.5">
+          <div class="text-amber-300">Rahasia Alice (Private Key):</div>
+          <div>s = [{{ s.join(', ') }}]</div>
+          <div class="text-brand-mut">Noise kecil e = [{{ e.join(', ') }}]</div>
+        </div>
+
+        <div class="bg-emerald-950/30 rounded-xl p-3.5 border border-emerald-500/25 font-mono text-xs space-y-1">
+          <div class="text-emerald-300">Public Key: t = A·s + e mod {{ q }}</div>
+          <div class="text-white font-bold">t = [{{ t.join(', ') }}]</div>
+        </div>
+      </section>
+
+      <!-- Step 2: Bob Encapsulate -->
+      <section class="lg:col-span-4 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono font-bold text-xs flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Bob · Encapsulate</h2>
+              <p class="text-[11px] text-brand-mut">Bungkus 4-bit Rahasia m</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Enkapsulasi</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="text-brand-mut">Bit Rahasia Bob (klik untuk ubah):</span>
+            <span class="text-brand-acc font-bold">{{ mBits.join('') }}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button
+              v-for="(bit, idx) in mBits"
+              :key="idx"
+              type="button"
+              @click="toggleBit(idx)"
+              :class="bit === 1 ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300' : 'bg-brand-bg border-white/15 text-brand-mut'"
+              class="py-2 rounded-xl border font-mono font-bold text-sm transition-colors cursor-pointer"
+            >
+              {{ bit }}
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-1.5">
+          <div class="text-brand-mut">Noise Ephemeral Bob:</div>
+          <div>r = [{{ r.join(', ') }}]</div>
+          <div>e₁ = [{{ e1.join(', ') }}], e₂ = [{{ e2.join(', ') }}]</div>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-teal-500/30 font-mono text-xs space-y-1.5">
+          <div class="text-teal-300">Ciphertext (u, v) dikirim ke Alice:</div>
+          <div class="text-brand-tx">u = [{{ u.join(', ') }}]</div>
+          <div class="text-brand-tx">v = [{{ v.join(', ') }}]</div>
+        </div>
+      </section>
+
+      <!-- Step 3: Alice Decapsulate -->
+      <section class="lg:col-span-4 bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-bold text-xs flex items-center justify-center">3</span>
+            <div>
+              <h2 class="text-sm font-semibold text-brand-tx">Alice · Decapsulate</h2>
+              <p class="text-[11px] text-brand-mut">Pulihkan m dari (u, v) &amp; s</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Dekapsulasi</span>
+        </div>
+
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-2">
+          <div class="text-brand-mut">Hitung selisih: d = (v − sᵀ·u) mod {{ q }}</div>
+          <div class="text-brand-tx">d = [{{ diffVals.join(', ') }}]</div>
+          <div class="text-[11px] text-brand-mut">
+            Aturan pembulatan: dekat 0 → <span class="text-brand-tx">0</span>, dekat ⌊q/2⌋ ({{ Math.floor(q/2) }}) → <span class="text-emerald-300">1</span>
+          </div>
+        </div>
+
+        <div class="bg-emerald-950/30 rounded-xl p-3.5 border border-emerald-500/25 font-mono text-xs space-y-1.5">
+          <div class="text-emerald-300">Bit Terpulihkan Alice:</div>
+          <div class="text-lg font-bold text-white tracking-widest">{{ recoveredBits.join('') }}</div>
+          <div class="text-[11px]" :class="bitsMatch ? 'text-emerald-300' : 'text-rose-300'">
+            {{ bitsMatch ? '✓ Cocok 100% dengan bit Bob!' : '✕ Noise terlalu besar (melewati batas q/4)!' }}
+          </div>
+        </div>
+
+        <!-- Noise Stress Test -->
+        <div class="bg-brand-panel2 rounded-xl p-3.5 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="text-brand-mut">Simulasi Amplitudo Noise</span>
+            <span :class="noiseScale > 2 ? 'text-rose-300' : 'text-emerald-300'">×{{ noiseScale }}</span>
+          </div>
+          <input
+            v-model.number="noiseScale"
+            type="range"
+            min="1"
+            max="6"
+            step="1"
+            class="w-full accent-emerald-400 cursor-pointer"
+          />
+          <p class="text-[11px] text-brand-mut">
+            Geser ke kanan untuk melihat apa yang terjadi jika noise melewati batas toleransi <span class="font-mono text-brand-tx">q/4</span>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Hero Shared Secret & Real-World ML-KEM-768 Comparison -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div
+        :class="bitsMatch
+          ? 'from-emerald-950/45 to-teal-950/35 border-emerald-500/30'
+          : 'from-rose-950/50 to-red-950/40 border-rose-500/40'"
+        class="lg:col-span-7 rounded-2xl p-6 shadow-xl border bg-gradient-to-br backdrop-blur-[2px] space-y-4"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-widest text-white/90">
+            Shared Secret 256-bit (SHA-256 dari m)
+          </span>
+          <span
+            :class="bitsMatch ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-rose-500/20 text-rose-200 border-rose-400/40'"
+            class="px-2.5 py-0.5 rounded-full border text-[11px] font-mono"
+          >
+            {{ bitsMatch ? '✓ Alice & Bob Identik' : '✕ Gagal Dekapsulasi' }}
+          </span>
+        </div>
+
+        <div class="space-y-2.5 font-mono text-xs">
+          <div class="bg-black/30 rounded-xl p-3 space-y-1">
+            <div class="text-[10px] uppercase text-amber-300">Shared Secret Bob</div>
+            <div class="text-white break-all">{{ bobSecretHex }}</div>
+          </div>
+          <div class="bg-black/30 rounded-xl p-3 space-y-1">
+            <div class="text-[10px] uppercase text-emerald-300">Shared Secret Alice</div>
+            <div class="text-white break-all">{{ aliceSecretHex }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-World ML-KEM-768 Specs -->
+      <div class="lg:col-span-5 bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-brand-tx">Skala Nyata: ML-KEM-768 vs X25519</h2>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-acc/15 text-brand-acc border border-brand-acc/30">FIPS 203</span>
+        </div>
+        <div class="bg-brand-bg rounded-xl p-3.5 border border-white/10 font-mono text-xs space-y-1.5 text-brand-mut">
+          <div class="flex justify-between"><span>Public Key (X25519)</span><span class="text-brand-tx">32 byte</span></div>
+          <div class="flex justify-between"><span>Public Key (ML-KEM-768)</span><span class="text-emerald-300">1.184 byte</span></div>
+          <div class="flex justify-between"><span>Ciphertext (ML-KEM-768)</span><span class="text-emerald-300">1.088 byte</span></div>
+          <div class="flex justify-between"><span>Shared Secret Output</span><span class="text-brand-acc">32 byte (256-bit)</span></div>
+        </div>
+        <p class="text-xs text-brand-mut leading-relaxed">
+          Karena tidak ada struktur periodik seperti RSA/DH, <strong class="text-brand-tx">Algoritma Shor tidak bisa memecahkan kisi berdimensi ratusan</strong>. Di modul berikutnya (<span class="text-emerald-300 font-mono">10 · PQ/T Hybrid</span>), kita akan menggabungkan X25519 + ML-KEM + AES-256-GCM!
+        </p>
+      </div>
+    </section>
+
+    <!-- 3D Lattice & LWE Visualization (Three.js) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Visualisasi 3D Kisi Vektor (Lattice &amp; LWE)
+            </h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Three.js WebGL
+            </span>
+          </div>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Bandingkan <strong class="text-emerald-300">Basis Baik</strong> (kunci privat) vs <strong class="text-amber-300">Basis Buruk</strong> (kunci publik), dan geser slider <em>Noise</em> di atas untuk melihat vektor error <code class="font-mono text-brand-acc">e</code> keluar dari bola toleransi <code class="font-mono text-brand-tx">q/4</code>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="basisMode = 'good'"
+            :class="basisMode === 'good' ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            Basis Baik
+          </button>
+          <button
+            type="button"
+            @click="basisMode = 'bad'"
+            :class="basisMode === 'bad' ? 'bg-amber-500 text-slate-950 border-amber-400 font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            Basis Buruk
+          </button>
+          <button
+            type="button"
+            @click="basisMode = 'both'"
+            :class="basisMode === 'both' ? 'bg-brand-acc text-slate-950 border-brand-acc font-semibold' : 'bg-brand-panel2 text-brand-mut border-white/10 hover:text-brand-tx'"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+          >
+            Keduanya
+          </button>
+          <button
+            type="button"
+            @click="resetCamera3D"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+          >
+            Reset Kamera
+          </button>
+        </div>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden border border-white/10 bg-[#070a12]">
+        <div ref="lattice3dContainer" class="w-full h-[360px] sm:h-[410px] cursor-grab active:cursor-grabbing"></div>
+
+        <!-- HUD Overlay: LWE Status -->
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2">
+          <div class="px-3 py-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 font-mono text-xs">
+            <div class="text-[10px] uppercase tracking-wider text-brand-mut">Status Bola Toleransi (q/4)</div>
+            <div class="flex items-center gap-2 mt-0.5 font-bold" :class="noiseScale > 2 ? 'text-rose-300' : 'text-emerald-300'">
+              <span>{{ noiseScale > 2 ? '✕ Error Melewati Batas (Gagal Decode)' : '✓ Di Dalam Batas (Decode Sukses)' }}</span>
+              <span class="text-[11px] font-normal text-brand-mut">Noise ×{{ noiseScale }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD Overlay: Legend -->
+        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div class="flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-md border border-white/10">
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Basis Baik (Privat)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Basis Buruk (Publik)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-brand-acc">
+              <span class="w-2 h-2 rounded-full bg-brand-acc"></span>
+              Vektor Error e
+            </span>
+          </div>
+          <div v-if="webglError" class="px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200">
+            {{ webglError }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev/Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Modul Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-Over Info Drawer -->
+    <transition name="drawer-fade">
+      <div
+        v-if="drawerOpen"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="drawerOpen = false"
+      >
+        <aside class="w-full max-w-lg h-dvh bg-brand-panel border-l border-white/10 flex flex-col shadow-2xl">
+          <!-- Sticky Full-Bleed Header -->
+          <div class="shrink-0 px-6 py-4 bg-brand-panel2 border-b border-white/10 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-xs">
+                PQC
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Dokumentasi Modul 09</div>
+                <h2 class="text-base font-bold text-brand-tx">Cara Kerja ML-KEM (Lattice / LWE)</h2>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="drawerOpen = false"
+              aria-label="Tutup panel informasi"
+              class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">1. Mengapa Noise (e) Sangat Penting?</h3>
+              <p>
+                Jika hanya ada persamaan linear <span class="font-mono text-brand-tx">t = A·s</span>, siapa pun bisa menyelesaikannya dalam sekejap dengan eliminasi Gauss. Dengan menambahkan <strong class="text-emerald-300">noise kecil e</strong> (<span class="font-mono text-brand-tx">t = A·s + e</span>), sistem persamaan menjadi sangat sulit dipecahkan baik oleh komputer klasik maupun kuantum (*Learning With Errors*).
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">2. Mengapa Tahan Algoritma Shor?</h3>
+              <p>
+                Algoritma Shor membutuhkan struktur grup aljabar yang periodik (seperti faktorisasi prima RSA atau logaritma diskrit DH/ECC). Masalah kisi (*Lattice*) di dimensi tinggi (mis. 768 dimensi pada ML-KEM-768) tidak memiliki periodisitas tersebut.
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-brand-tx font-semibold">3. KEM vs Key Exchange</h3>
+              <p>
+                Berbeda dengan Diffie-Hellman di mana kedua pihak saling mengirim Public Key lalu menghitung nilai yang sama, pada <strong class="text-brand-tx">KEM (Key Encapsulation Mechanism)</strong>, Bob membungkus kunci acak menggunakan Public Key Alice menjadi <em>Ciphertext</em>, lalu Alice membukanya dengan Private Key miliknya.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script src="nav.js?v=12"></script>
+  <script>
+    const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+
+    const Q = 97;
+    const N = 4;
+
+    function modQ(x) {
+      return ((x % Q) + Q) % Q;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    createApp({
+      setup() {
+        const drawerOpen = ref(false);
+        const q = Q;
+        const noiseScale = ref(1);
+        const lattice3dContainer = ref(null);
+        const basisMode = ref('both');
+        const webglError = ref('');
+        let lattice3dApi = null;
+
+        const A = ref([]);
+        const s = ref([]);
+        const e = ref([]);
+        const r = ref([]);
+        const e1 = ref([]);
+        const e2 = ref([]);
+        const mBits = ref([1, 0, 1, 1]);
+
+        const bobSecretHex = ref('');
+        const aliceSecretHex = ref('');
+
+        function regenerateAll() {
+          A.value = Array.from({ length: N }, () =>
+            Array.from({ length: N }, () => randInt(0, Q - 1))
+          );
+          s.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e.value = Array.from({ length: N }, () => randInt(-1, 1));
+          r.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e1.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e2.value = Array.from({ length: N }, () => randInt(-1, 1));
+        }
+
+        const scaledE = computed(() => e.value.map((v) => v * noiseScale.value));
+        const scaledE1 = computed(() => e1.value.map((v) => v * noiseScale.value));
+        const scaledE2 = computed(() => e2.value.map((v) => v * noiseScale.value));
+
+        // t = A*s + e mod q
+        const t = computed(() => {
+          if (A.value.length === 0) return [0, 0, 0, 0];
+          return A.value.map((row, i) => {
+            const dot = row.reduce((acc, val, j) => acc + val * s.value[j], 0);
+            return modQ(dot + scaledE.value[i]);
+          });
+        });
+
+        // u = A^T * r + e1 mod q
+        const u = computed(() => {
+          if (A.value.length === 0) return [0, 0, 0, 0];
+          return Array.from({ length: N }, (_, col) => {
+            let dot = 0;
+            for (let row = 0; row < N; row++) {
+              dot += A.value[row][col] * r.value[row];
+            }
+            return modQ(dot + scaledE1.value[col]);
+          });
+        });
+
+        // v_i = (t_i * r_i) + e2_i + floor(q/2)*m_i mod q (element-wise toy LWE for clear 4-bit demo)
+        const v = computed(() => {
+          const halfQ = Math.floor(Q / 2);
+          return Array.from({ length: N }, (_, i) =>
+            modQ(t.value[i] * r.value[i] + scaledE2.value[i] + halfQ * mBits.value[i])
+          );
+        });
+
+        // Decapsulate: d_i = (v_i - s_i * u_i) mod q? Wait: in standard LWE, t^T r = (As+e)^T r = s^T A^T r + e^T r,
+        // and s^T u = s^T (A^T r + e1) = s^T A^T r + s^T e1.
+        // So v - s^T u = e^T r - s^T e1 + e2 + floor(q/2)*m!
+        // Let's compute scalar v_scalar = t^T r + e2_0 + floor(q/2)*m_0 for bit 0, OR use 4 independent LWE samples sharing A!
+        // Wait: if we use 4 independent LWE samples sharing A, each bit i uses its own r_i? No, even simpler:
+        // Let's make v[i] = (t dot r_vec) would only encode 1 bit. To encode 4 bits cleanly with matrix A:
+        // Let's use 4 independent secret vectors or simply compute v_i = (t_i * r_i) won't cancel s^T u unless A is diagonal.
+        // Let's fix the math so it is 100% exact LWE!
+        // In exact LWE for 4 bits: Alice has 4 secret vectors or Bob sends 1 bit per (u, v) — OR even cleaner:
+        // Let's compute 1 shared bit? No, 4 bits is nicer! If Alice has s (4-dim) and Bob encodes 1 bit m_0,
+        // wait: if we use Ring-LWE / negacyclic or 4 independent (r_k) vectors, or simply:
+        // Let's check: if Bob picks r (4-dim), u = A^T r + e1, then s^T u = s^T A^T r + s^T e1.
+        // That gives 1 scalar (t^T r) which encodes 1 bit, OR in Kyber (Module-LWE) polynomials of degree 4!
+        // Let's use exact polynomial multiplication mod (X^4 + 1) for 1x1 Module-LWE (Ring-LWE)!
+        // That's literally how Kyber/ML-KEM works, AND it encodes all 4 bits simultaneously with 100% exact math!
+        function polyMul(a, b) {
+          const res = [0, 0, 0, 0];
+          for (let i = 0; i < N; i++) {
+            for (let j = 0; j < N; j++) {
+              const idx = i + j;
+              if (idx < N) res[idx] += a[i] * b[j];
+              else res[idx - N] -= a[i] * b[j]; // mod (X^4 + 1)
+            }
+          }
+          return res.map(modQ);
+        }
+
+        // Wait: let's use polyMul with a single public polynomial aPoly (row 0 of A) or keep A as 4x4 circulant-negacyclic matrix!
+        // Even better: A[row][col] IS the negacyclic matrix of aPoly, so A*s IS polyMul(aPoly, s)!
+        // Let's verify: if A is the negacyclic matrix of aPoly, then A*s = polyMul(aPoly, s), and A^T * r = polyMul(aPoly_rev, r)...
+        // Actually, in Ring-LWE: t = a*s + e, u = a*r + e1, v = t*r + e2 + floor(q/2)*m.
+        // Then v - s*u = (a*s + e)*r + e2 + floor(q/2)*m - s*(a*r + e1) = e*r - s*e1 + e2 + floor(q/2)*m!
+        // Because polynomial multiplication is commutative (a*s*r = s*a*r), ALL 4 coefficients cancel out!
+        // Let's use Ring-LWE (exact Kyber math in Z_q[X]/(X^4+1))!
+
+        const aPoly = ref([12, 45, 78, 23]);
+
+        function regenerateRing() {
+          aPoly.value = Array.from({ length: N }, () => randInt(0, Q - 1));
+          // Build negacyclic matrix A for display
+          A.value = Array.from({ length: N }, (_, row) =>
+            Array.from({ length: N }, (_, col) => {
+              const diff = row - col;
+              return diff >= 0 ? aPoly.value[diff] : modQ(-aPoly.value[diff + N]);
+            })
+          );
+          s.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e.value = Array.from({ length: N }, () => randInt(-1, 1));
+          r.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e1.value = Array.from({ length: N }, () => randInt(-1, 1));
+          e2.value = Array.from({ length: N }, () => randInt(-1, 1));
+        }
+
+        const tRing = computed(() => {
+          const as = polyMul(aPoly.value, s.value);
+          return as.map((val, i) => modQ(val + scaledE.value[i]));
+        });
+
+        const uRing = computed(() => {
+          const ar = polyMul(aPoly.value, r.value);
+          return ar.map((val, i) => modQ(val + scaledE1.value[i]));
+        });
+
+        const vRing = computed(() => {
+          const tr = polyMul(tRing.value, r.value);
+          const halfQ = Math.floor(Q / 2);
+          return tr.map((val, i) => modQ(val + scaledE2.value[i] + halfQ * mBits.value[i]));
+        });
+
+        const diffVals = computed(() => {
+          const su = polyMul(s.value, uRing.value);
+          return vRing.value.map((val, i) => modQ(val - su[i]));
+        });
+
+        const recoveredBits = computed(() => {
+          const quarterQ = Q / 4;
+          const threeQuarterQ = (3 * Q) / 4;
+          return diffVals.value.map((d) => (d > quarterQ && d < threeQuarterQ ? 1 : 0));
+        });
+
+        const bitsMatch = computed(() =>
+          mBits.value.every((b, i) => b === recoveredBits.value[i])
+        );
+
+        function toggleBit(idx) {
+          const copy = [...mBits.value];
+          copy[idx] = copy[idx] === 1 ? 0 : 1;
+          mBits.value = copy;
+        }
+
+        async function updateSecrets() {
+          bobSecretHex.value = await sha256Hex('ML-KEM:' + mBits.value.join(''));
+          aliceSecretHex.value = await sha256Hex('ML-KEM:' + recoveredBits.value.join(''));
+        }
+
+        watch([mBits, recoveredBits], updateSecrets, { deep: true });
+
+        function resetCamera3D() {
+          if (lattice3dApi) lattice3dApi.resetCamera();
+        }
+
+        function sync3D() {
+          if (!lattice3dApi) return;
+          lattice3dApi.update(noiseScale.value, basisMode.value);
+        }
+
+        watch([noiseScale, basisMode], sync3D);
+
+        function mount3D() {
+          if (!lattice3dContainer.value || !window.__initLattice3D || lattice3dApi) return;
+          try {
+            lattice3dApi = window.__initLattice3D(lattice3dContainer.value);
+            sync3D();
+          } catch (err) {
+            webglError.value = 'WebGL tidak tersedia di browser ini.';
+          }
+        }
+
+        onMounted(() => {
+          regenerateRing();
+          updateSecrets();
+          mount3D();
+          window.addEventListener('lattice3d-ready', mount3D);
+        });
+
+        onBeforeUnmount(() => {
+          window.removeEventListener('lattice3d-ready', mount3D);
+          if (lattice3dApi) lattice3dApi.dispose();
+        });
+
+        return {
+          drawerOpen,
+          q,
+          noiseScale,
+          lattice3dContainer,
+          basisMode,
+          webglError,
+          A,
+          s,
+          e: scaledE,
+          r,
+          e1: scaledE1,
+          e2: scaledE2,
+          t: tRing,
+          u: uRing,
+          v: vRing,
+          mBits,
+          diffVals,
+          recoveredBits,
+          bitsMatch,
+          bobSecretHex,
+          aliceSecretHex,
+          regenerateAll: regenerateRing,
+          toggleBit,
+          resetCamera3D,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    window.__initLattice3D = function (container) {
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 380;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070a12);
+
+      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      const defaultCamPos = new THREE.Vector3(4.2, 3.6, 5.2);
+      camera.position.copy(defaultCamPos);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 3.5;
+      controls.maxDistance = 14;
+      controls.target.set(0.4, 0.4, 0.4);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(5, 8, 6);
+      scene.add(dirLight);
+
+      // 3D Integer Lattice Points (-2..2)
+      const pointGeo = new THREE.SphereGeometry(0.055, 12, 12);
+      const pointMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.3 });
+      const originMat = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, emissive: 0x64748b, emissiveIntensity: 0.5 });
+
+      for (let x = -2; x <= 2; x++) {
+        for (let y = -2; y <= 2; y++) {
+          for (let z = -2; z <= 2; z++) {
+            const isOrigin = x === 0 && y === 0 && z === 0;
+            const m = new THREE.Mesh(pointGeo, isOrigin ? originMat : pointMat);
+            m.position.set(x, y, z);
+            if (isOrigin) m.scale.setScalar(1.6);
+            scene.add(m);
+          }
+        }
+      }
+
+      // Subtle grid lines on y=0 plane
+      const gridHelper = new THREE.GridHelper(4, 4, 0x334155, 0x1e293b);
+      scene.add(gridHelper);
+
+      // Good Basis Group (short orthogonal vectors)
+      const goodGroup = new THREE.Group();
+      const origin = new THREE.Vector3(0, 0, 0);
+      goodGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, 1.0, 0x3ddc84, 0.18, 0.1));
+      goodGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, 1.0, 0x3ddc84, 0.18, 0.1));
+      goodGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, 1.0, 0x3ddc84, 0.18, 0.1));
+      scene.add(goodGroup);
+
+      // Bad Basis Group (long skewed vectors spanning same lattice)
+      const badGroup = new THREE.Group();
+      const badVecs = [
+        new THREE.Vector3(2, 1, 1),
+        new THREE.Vector3(1, 2, 1),
+        new THREE.Vector3(1, 1, 2),
+      ];
+      badVecs.forEach((v) => {
+        const len = v.length();
+        badGroup.add(new THREE.ArrowHelper(v.clone().normalize(), origin, len, 0xf59e0b, 0.22, 0.12));
+      });
+      scene.add(badGroup);
+
+      // True lattice point v = (1, 1, 1) & Tolerance Sphere (q/4)
+      const truePointPos = new THREE.Vector3(1, 1, 1);
+      const truePoint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x3ddc84, emissive: 0x16a34a, emissiveIntensity: 0.7 })
+      );
+      truePoint.position.copy(truePointPos);
+      scene.add(truePoint);
+
+      const tolSphereMat = new THREE.MeshBasicMaterial({
+        color: 0x3ddc84,
+        transparent: true,
+        opacity: 0.14,
+        wireframe: true,
+      });
+      const tolSphere = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), tolSphereMat);
+      tolSphere.position.copy(truePointPos);
+      scene.add(tolSphere);
+
+      // Noisy target point t = v + e
+      const noisyPointMat = new THREE.MeshStandardMaterial({
+        color: 0xc6ff4a,
+        emissive: 0x84cc16,
+        emissiveIntensity: 0.8,
+      });
+      const noisyPoint = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 20), noisyPointMat);
+      scene.add(noisyPoint);
+
+      const baseErrorDir = new THREE.Vector3(0.22, 0.18, -0.16);
+      let errorArrow = new THREE.ArrowHelper(baseErrorDir.clone().normalize(), truePointPos, 0.3, 0xc6ff4a, 0.14, 0.08);
+      scene.add(errorArrow);
+
+      const ro = new ResizeObserver(() => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+      ro.observe(container);
+
+      let rafId = 0;
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      return {
+        update(noiseScaleVal, basisModeVal) {
+          goodGroup.visible = basisModeVal === 'good' || basisModeVal === 'both';
+          badGroup.visible = basisModeVal === 'bad' || basisModeVal === 'both';
+
+          const errVec = baseErrorDir.clone().multiplyScalar(noiseScaleVal);
+          const errLen = errVec.length();
+          const isOut = noiseScaleVal > 2;
+          const col = isOut ? 0xf43f5e : 0xc6ff4a;
+
+          noisyPoint.position.copy(truePointPos).add(errVec);
+          noisyPointMat.color.setHex(col);
+          noisyPointMat.emissive.setHex(col);
+          tolSphereMat.color.setHex(isOut ? 0xf43f5e : 0x3ddc84);
+
+          scene.remove(errorArrow);
+          errorArrow = new THREE.ArrowHelper(errVec.clone().normalize(), truePointPos, errLen, col, 0.14, 0.08);
+          scene.add(errorArrow);
+        },
+        resetCamera() {
+          camera.position.copy(defaultCamPos);
+          controls.target.set(0.4, 0.4, 0.4);
+          controls.update();
+        },
+        dispose() {
+          cancelAnimationFrame(rafId);
+          ro.disconnect();
+          controls.dispose();
+          renderer.dispose();
+        }
+      };
+    };
+
+    window.dispatchEvent(new CustomEvent('lattice3d-ready'));
+  </script>
+</body>
+</html>

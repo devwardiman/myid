@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Deposito & Pajak ID — devwardiman.my.id</title>
+
+  <!-- Self-hosted devwardiman.my.id fonts, Tailwind CSS & Vue 3 -->
+  <link rel="preload" as="font" href="fonts/space-grotesk-latin.woff2" type="font/woff2" crossorigin />
+  <link rel="preload" as="font" href="fonts/spacemono-400-latin.woff2" type="font/woff2" crossorigin />
+  <link rel="preload" as="font" href="fonts/unbounded-latin.woff2" type="font/woff2" crossorigin />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Space Grotesk', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Unbounded', 'Space Grotesk', 'sans-serif'],
+            mono: ['Space Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(10, 11, 14, 0.25)',
+            'card': '0 1px 3px rgba(10, 11, 14, 0.12), 0 6px 16px -4px rgba(10, 11, 14, 0.18)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('fonts/space-grotesk-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/spacemono-400-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('fonts/spacemono-700-latin.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Unbounded';
+      font-style: normal;
+      font-weight: 300 900;
+      font-display: swap;
+      src: url('fonts/unbounded-latin.woff2') format('woff2');
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+
+    ::selection {
+      background: #C6FF4A;
+      color: #0A0B0E;
+    }
+
+    /* Staggered dot pattern ported from perakitappjs /chat (.chat-pattern) */
+    body {
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px), radial-gradient(#cbd5e1 0.75px, #f8fafc 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+    .dark body,
+    body.dark-surface {
+      background-color: #090d16;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0.045;
+      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
+    }
+
+    /* Custom subtle range slider styling matching devwardiman.my.id */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    .dark input[type="range"]::-webkit-slider-runnable-track {
+      background: #1e2233;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      background: #0f766e;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      background: #C6FF4A;
+      border-color: #0A0B0E;
+      box-shadow: 0 0 10px rgba(198, 255, 74, 0.35);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    .dark input[type="range"]::-moz-range-track {
+      background: #1e2233;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      background: #0f766e;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .dark input[type="range"]::-moz-range-thumb {
+      background: #C6FF4A;
+      border-color: #0A0B0E;
+      box-shadow: 0 0 10px rgba(198, 255, 74, 0.35);
+    }
+
+    /* Smooth custom scrollbar for simulation table */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* Classic index.html infinite marquee ticker */
+    .ticker {
+      position: relative;
+      z-index: 5;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+    .dark .ticker {
+      border-bottom-color: rgba(255, 255, 255, 0.09);
+      background: #0D0F14;
+    }
+    .tk-track {
+      display: flex;
+      width: max-content;
+      animation: tick 34s linear infinite;
+    }
+    .ticker:hover .tk-track {
+      animation-play-state: paused;
+    }
+    .tk-group {
+      display: flex;
+      align-items: center;
+      gap: 2.4rem;
+      padding: 0.55rem 2.4rem 0.55rem 0;
+      font-family: 'Space Mono', ui-monospace, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      color: #475569;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .dark .tk-group {
+      color: #8B92A8;
+    }
+    .tk-group .sep {
+      color: #0d9488;
+    }
+    .dark .tk-group .sep {
+      color: #C6FF4A;
+    }
+    @keyframes tick {
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    /* Card reveal-on-scroll animation (matching index.html) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1), background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .reveal[data-revealed="true"] {
+      opacity: 1;
+      transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #2a2f42;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-brand-bg dark:text-brand-tx transition-colors duration-200 min-h-screen font-sans">
+  <div class="noise-overlay hidden dark:block" aria-hidden="true"></div>
+  <div id="app" v-cloak>
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-brand-panel/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.09]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="../index.html" title="Back to devwardiman.my.id" class="w-10 h-10 rounded-lg bg-slate-900 dark:bg-brand-acc flex items-center justify-center text-white dark:text-brand-bg shadow-sm shrink-0 hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </a>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-brand-tx truncate">
+                DepositoCalc <span class="text-teal-600 dark:text-brand-acc">ID</span>
+              </h1>
+              <a href="../index.html" class="hidden sm:inline-flex items-center font-mono text-[11px] px-2 py-0.5 rounded border border-slate-200 dark:border-white/[0.09] text-slate-500 dark:text-brand-mut hover:text-slate-900 dark:hover:text-brand-acc transition">
+                ← devwardiman.my.id
+              </a>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-brand-mut hidden sm:block">
+              Simulasi Deposito Berjangka, Pajak PPh Final (Batas Rp 7,5 Jt) &amp; Penjaminan LPS
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Action Buttons -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span
+            v-if="storageStatus !== 'default' || isModified"
+            class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border transition"
+            :class="{
+              'border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300': storageStatus === 'saving',
+              'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300': storageStatus === 'saved',
+              'border-indigo-200 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300': storageStatus === 'synced',
+              'border-slate-200 dark:border-white/[0.12] bg-slate-50 dark:bg-brand-panel2 text-slate-600 dark:text-slate-300': storageStatus === 'default'
+            }"
+            title="Input tersimpan otomatis di IndexedDB dan tersinkron antar tab"
+          >
+            <span
+              class="w-1.5 h-1.5 rounded-full"
+              :class="{
+                'bg-amber-500 animate-pulse': storageStatus === 'saving',
+                'bg-emerald-500': storageStatus === 'saved',
+                'bg-indigo-500': storageStatus === 'synced',
+                'bg-slate-400': storageStatus === 'default'
+              }"
+            ></span>
+            <span>{{ storageStatus === 'saving' ? 'Menyimpan…' : storageStatus === 'synced' ? 'Tersinkron' : storageStatus === 'saved' ? 'Tersimpan' : 'Diubah' }}</span>
+          </span>
+
+          <button @click="copySummary" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-brand-panel2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+            <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span class="hidden sm:inline">Salin Ringkasan</span>
+          </button>
+
+          <button @click="resetDefaults" type="button" title="Reset ke nilai awal" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-brand-panel2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Reset</span>
+          </button>
+
+          <button @click="toggleTheme" type="button" aria-label="Ganti mode terang/gelap" class="p-2 rounded-xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-brand-panel2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Classic Infinite Marquee Disclaimer -->
+    <div class="ticker" aria-hidden="true">
+      <div class="tk-track">
+        <div class="tk-group">
+          <span>Simulasi Tetap (Fixed Simulation)</span><span class="sep">✦</span>
+          <span>Asumsi 30 Hari/Bulan · 360 Hari/Tahun</span><span class="sep">✦</span>
+          <span>Setiap Bank Dapat Memiliki Aturan, Biaya &amp; Perhitungan Berbeda</span><span class="sep">✦</span>
+          <span>Cek Syarat &amp; Ketentuan Resmi Bank Sebelum Menempatkan Dana</span><span class="sep">✦</span>
+          <span>PPh Final 20% &amp; TBP LPS Mengacu Ketentuan Berlaku</span><span class="sep">✦</span>
+        </div>
+        <div class="tk-group">
+          <span>Simulasi Tetap (Fixed Simulation)</span><span class="sep">✦</span>
+          <span>Asumsi 30 Hari/Bulan · 360 Hari/Tahun</span><span class="sep">✦</span>
+          <span>Setiap Bank Dapat Memiliki Aturan, Biaya &amp; Perhitungan Berbeda</span><span class="sep">✦</span>
+          <span>Cek Syarat &amp; Ketentuan Resmi Bank Sebelum Menempatkan Dana</span><span class="sep">✦</span>
+          <span>PPh Final 20% &amp; TBP LPS Mengacu Ketentuan Berlaku</span><span class="sep">✦</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dashboard Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- LEFT COLUMN: Input Controls Panel -->
+        <section class="lg:col-span-5 xl:col-span-4 space-y-5">
+          <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] shadow-card p-5 sm:p-6 space-y-6">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/[0.09] pb-4">
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Parameter Simulasi</h2>
+                <p class="text-xs text-slate-500 dark:text-brand-mut mt-0.5">Atur nilai untuk melihat hasil bersih secara real-time</p>
+              </div>
+              <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60 whitespace-nowrap shrink-0">
+                IDR (Rp)
+              </span>
+            </div>
+
+            <!-- 1. Deposit Principal -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label for="inputPrincipal" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  Modal Awal Deposito
+                </label>
+                <span class="text-xs text-slate-400 dark:text-slate-500">Min Rp 100.000</span>
+              </div>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-semibold text-slate-400 pointer-events-none">
+                  Rp
+                </span>
+                <input
+                  id="inputPrincipal"
+                  type="text"
+                  inputmode="numeric"
+                  :value="formatNumberInput(state.principal)"
+                  @input="onPrincipalInput"
+                  @blur="onPrincipalBlur"
+                  class="w-full pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-brand-panel2/70 border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                />
+              </div>
+              <input
+                type="range"
+                min="500000"
+                max="200000000"
+                step="500000"
+                :value="Math.min(200000000, Math.max(500000, state.principal))"
+                @input="state.principal = parseInt($event.target.value, 10)"
+                class="w-full"
+              />
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button
+                  v-for="p in PRINCIPAL_PRESETS"
+                  :key="p.value"
+                  type="button"
+                  @click="state.principal = p.value"
+                  :class="state.principal === p.value
+                    ? 'px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition bg-teal-600 text-white border-teal-600 shadow-sm'
+                    : 'px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition bg-white dark:bg-brand-panel2 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12] hover:border-teal-400 dark:hover:border-teal-500'"
+                >
+                  {{ p.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Existing Balance at Same Bank -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
+              <div class="flex items-center justify-between gap-2">
+                <label for="inputExisting" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  Saldo Eksisting di Bank yang Sama
+                </label>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-brand-panel2 text-slate-500 dark:text-brand-mut">
+                  Cek Batas Pajak
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-brand-mut leading-relaxed">
+                Tabungan + deposito lain di bank yang sama ikut dihitung dalam batas bebas pajak Rp 7,5 juta.
+              </p>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-semibold text-slate-400 pointer-events-none">
+                  Rp
+                </span>
+                <input
+                  id="inputExisting"
+                  type="text"
+                  inputmode="numeric"
+                  :value="formatNumberInput(state.existingBalance)"
+                  @input="onExistingInput"
+                  class="w-full pl-11 pr-4 py-2.5 text-sm font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-brand-panel2/70 border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                />
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="20000000"
+                step="250000"
+                :value="Math.min(20000000, Math.max(0, state.existingBalance))"
+                @input="state.existingBalance = parseInt($event.target.value, 10)"
+                class="w-full"
+              />
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button
+                  v-for="p in EXISTING_PRESETS"
+                  :key="p.value"
+                  type="button"
+                  @click="state.existingBalance = p.value"
+                  :class="state.existingBalance === p.value
+                    ? 'px-2.5 py-1 text-xs font-semibold rounded-lg border transition bg-slate-800 dark:bg-teal-600 text-white border-slate-800 dark:border-teal-600'
+                    : 'px-2.5 py-1 text-xs font-medium rounded-lg border transition bg-white dark:bg-brand-panel2 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12] hover:border-slate-400 dark:hover:border-slate-500'"
+                >
+                  {{ p.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Interest Rate (% p.a.) -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
+              <div class="flex items-center justify-between">
+                <label for="inputRate" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  Suku Bunga Tahunan
+                </label>
+                <span class="text-xs text-slate-400 dark:text-slate-500">0,5% – 12,0% p.a.</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="relative w-32 shrink-0">
+                  <input
+                    id="inputRate"
+                    type="number"
+                    min="0.5"
+                    max="12"
+                    step="any"
+                    :value="state.annualRate"
+                    @input="onRateInput"
+                    @blur="onRateBlur"
+                    class="w-full pl-3.5 pr-12 py-2.5 text-base font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-brand-panel2/70 border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                  />
+                  <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-semibold text-slate-400 pointer-events-none">
+                    % p.a.
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.5"
+                  max="12"
+                  step="0.05"
+                  :value="state.annualRate"
+                  @input="state.annualRate = parseFloat($event.target.value)"
+                  class="w-full"
+                />
+              </div>
+            </div>
+
+            <!-- 4. Tenor (Months) -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
+              <div class="flex items-center justify-between">
+                <label for="inputTenor" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  Jangka Waktu (Tenor)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="inputTenor"
+                    type="number"
+                    min="1"
+                    max="60"
+                    step="1"
+                    :value="state.tenor"
+                    @input="onTenorInput"
+                    @blur="onTenorBlur"
+                    class="w-20 px-2.5 py-1.5 text-sm font-bold text-center text-slate-900 dark:text-white bg-slate-50 dark:bg-brand-panel2/70 border border-slate-200 dark:border-white/[0.12] rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                  />
+                  <span class="text-xs font-medium text-slate-500 dark:text-brand-mut">bulan</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="60"
+                step="1"
+                :value="Math.min(60, Math.max(1, state.tenor))"
+                @input="state.tenor = parseInt($event.target.value, 10)"
+                class="w-full"
+              />
+              <div class="grid grid-cols-6 gap-1.5">
+                <button
+                  v-for="p in TENOR_PRESETS"
+                  :key="p.value"
+                  type="button"
+                  @click="state.tenor = p.value"
+                  :class="state.tenor === p.value
+                    ? 'py-2 text-xs font-semibold rounded-xl border transition bg-teal-600 text-white border-teal-600 shadow-sm'
+                    : 'py-2 text-xs font-semibold rounded-xl border transition bg-white dark:bg-brand-panel2 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12] hover:border-teal-400 dark:hover:border-teal-500'"
+                >
+                  {{ p.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 5. Payout Mode Toggle (Non-ARO vs ARO) -->
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.09]">
+              <span class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Skema Pencairan Bunga
+              </span>
+              <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-brand-panel2 rounded-xl gap-1">
+                <button
+                  type="button"
+                  @click="state.isAro = false"
+                  :class="!state.isAro
+                    ? 'py-2.5 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all text-center bg-white dark:bg-brand-panel text-teal-700 dark:text-teal-400 shadow-sm'
+                    : 'py-2.5 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all text-center text-slate-500 dark:text-brand-mut hover:text-slate-800 dark:hover:text-slate-200'"
+                >
+                  Cair Bulanan
+                  <span class="block text-[10px] font-normal opacity-80">Non-ARO (Bunga Tetap)</span>
+                </button>
+                <button
+                  type="button"
+                  @click="state.isAro = true"
+                  :class="state.isAro
+                    ? 'py-2.5 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all text-center bg-white dark:bg-brand-panel text-teal-700 dark:text-teal-400 shadow-sm'
+                    : 'py-2.5 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all text-center text-slate-500 dark:text-brand-mut hover:text-slate-800 dark:hover:text-slate-200'"
+                >
+                  Auto Roll-Over
+                  <span class="block text-[10px] font-normal opacity-80">ARO (Bunga Berbunga)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 6. Recurring Top-Up (Salary / Income) -->
+            <div class="pt-3 border-t border-slate-100 dark:border-white/[0.09]">
+              <label
+                for="chkEnableTopUp"
+                class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.12]/80 bg-slate-50/80 dark:bg-brand-panel2/50 hover:border-teal-400 dark:hover:border-teal-500 cursor-pointer transition select-none"
+              >
+                <input
+                  id="chkEnableTopUp"
+                  type="checkbox"
+                  v-model="state.enableTopUp"
+                  class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer accent-teal-600"
+                />
+                <div class="flex-1 min-w-0">
+                  <span class="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                    Tambah Setoran Rutin (Gaji / Pemasukan)
+                  </span>
+                  <span class="block text-xs text-slate-500 dark:text-brand-mut mt-0.5">
+                    Simulasikan tambahan dana rutin setiap minggu, bulan, atau periode kustom
+                  </span>
+                </div>
+              </label>
+
+              <!-- Smoothly Expandable Top-Up Sub-Panel -->
+              <div
+                class="grid transition-all duration-300 ease-in-out"
+                :class="state.enableTopUp ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+              >
+                <div class="overflow-hidden">
+                  <div class="mt-3 p-4 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/70 dark:border-teal-800/50 space-y-4">
+                    <!-- Top-Up Amount -->
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <label for="inputTopUpAmount" class="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                          Nominal Top-Up
+                        </label>
+                        <span class="text-[11px] text-slate-500 dark:text-brand-mut">Per periode</span>
+                      </div>
+                      <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-semibold text-slate-400 pointer-events-none">
+                          Rp
+                        </span>
+                        <input
+                          id="inputTopUpAmount"
+                          type="text"
+                          inputmode="numeric"
+                          :value="formatNumberInput(state.topUpAmount)"
+                          @input="onTopUpInput"
+                          class="w-full pl-11 pr-4 py-2 text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-brand-panel border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                        />
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <button
+                          v-for="p in TOPUP_PRESETS"
+                          :key="p.value"
+                          type="button"
+                          @click="state.topUpAmount = p.value"
+                          :class="state.topUpAmount === p.value
+                            ? 'px-2.5 py-1 text-xs font-semibold rounded-lg border transition bg-teal-600 text-white border-teal-600 shadow-sm'
+                            : 'px-2.5 py-1 text-xs font-semibold rounded-lg border transition bg-white dark:bg-brand-panel text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.12] hover:border-teal-400 dark:hover:border-teal-500'"
+                        >
+                          {{ p.label }}
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Period / Frequency Selector -->
+                    <div class="space-y-2">
+                      <label for="selectTopUpFreq" class="block text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                        Frekuensi Top-Up
+                      </label>
+                      <select
+                        id="selectTopUpFreq"
+                        v-model="state.topUpFreq"
+                        class="w-full px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white bg-white dark:bg-brand-panel border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                      >
+                        <option value="weekly">Mingguan (Setiap 7 hari)</option>
+                        <option value="biweekly">2 Mingguan (Setiap 14 hari)</option>
+                        <option value="monthly">Bulanan (Setiap 1 bulan)</option>
+                        <option value="custom">Interval Kustom...</option>
+                      </select>
+                    </div>
+
+                    <!-- Custom Interval Controls -->
+                    <div v-show="state.topUpFreq === 'custom'" class="space-y-2 pt-1">
+                      <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Jadwal Kustom
+                      </span>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-slate-500 dark:text-brand-mut shrink-0">Setiap</span>
+                        <input
+                          type="number"
+                          min="1"
+                          max="365"
+                          step="1"
+                          :value="state.customInterval"
+                          @input="onCustomIntervalInput"
+                          @blur="onCustomIntervalBlur"
+                          class="w-20 px-2.5 py-2 text-sm font-bold text-center text-slate-900 dark:text-white bg-white dark:bg-brand-panel border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                        />
+                        <select
+                          v-model="state.customUnit"
+                          class="flex-1 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white bg-white dark:bg-brand-panel border border-slate-200 dark:border-white/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition"
+                        >
+                          <option value="days">Hari</option>
+                          <option value="weeks">Minggu</option>
+                          <option value="months">Bulan</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Results Dashboard -->
+        <section class="lg:col-span-7 xl:col-span-8 space-y-6">
+
+          <!-- Dynamic Rp 7.5M Tax Threshold Status Banner -->
+          <div
+            class="reveal rounded-2xl border p-4 sm:p-5 shadow-soft"
+            :class="{
+              'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100': taxBanner.variant === 'amber',
+              'bg-indigo-50/90 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/70 text-indigo-950 dark:text-indigo-100': taxBanner.variant === 'indigo',
+              'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100': taxBanner.variant === 'emerald'
+            }"
+          >
+            <div class="flex items-start gap-3.5">
+              <div
+                class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                :class="{
+                  'bg-amber-500/15 text-amber-600 dark:text-amber-400': taxBanner.variant === 'amber',
+                  'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400': taxBanner.variant === 'indigo',
+                  'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400': taxBanner.variant === 'emerald'
+                }"
+              >
+                <svg v-if="taxBanner.variant === 'amber'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <svg v-else-if="taxBanner.variant === 'indigo'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-sm sm:text-base font-bold">{{ taxBanner.title }}</h2>
+                  <span
+                    class="px-2.5 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wide"
+                    :class="{
+                      'bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200': taxBanner.variant === 'amber',
+                      'bg-indigo-200/80 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-200': taxBanner.variant === 'indigo',
+                      'bg-emerald-200/80 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200': taxBanner.variant === 'emerald'
+                    }"
+                  >
+                    {{ taxBanner.badge }}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm mt-1 leading-relaxed opacity-90" v-html="taxBanner.descHtml"></p>
+
+                <!-- Threshold Progress Bar -->
+                <div class="mt-3.5 space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px] font-semibold">
+                    <span>Proyeksi Saldo di Bank: <strong>{{ taxBanner.totalFormatted }}</strong></span>
+                    <span>Batas Bebas Pajak: Rp 7.500.000</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      :class="{
+                        'bg-amber-500': taxBanner.variant === 'amber',
+                        'bg-indigo-500': taxBanner.variant === 'indigo',
+                        'bg-emerald-500': taxBanner.variant === 'emerald'
+                      }"
+                      :style="{ width: taxBanner.progressWidth }"
+                    ></div>
+                  </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono opacity-90">
+                  <span>Dasar: PP No. 131/2000 &amp; PMK 212/2018 (Gabungan per bank)</span>
+                  <button
+                    type="button"
+                    @click="openTaxDrawer"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-black/10 hover:bg-black/15 dark:bg-white/10 dark:hover:bg-white/20 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>Info Lengkap PPh Final</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LPS Guarantee Status & 3T Rules Card -->
+          <div
+            class="reveal rounded-2xl border p-4 sm:p-5 shadow-soft"
+            :class="{
+              'bg-rose-50/90 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70 text-rose-950 dark:text-rose-100': lpsStatus.variant === 'rose',
+              'bg-amber-50/90 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100': lpsStatus.variant === 'amber',
+              'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100': lpsStatus.variant === 'emerald'
+            }"
+          >
+            <div class="flex items-start gap-3.5">
+              <div
+                class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                :class="{
+                  'bg-rose-500/15 text-rose-600 dark:text-rose-400': lpsStatus.variant === 'rose',
+                  'bg-amber-500/15 text-amber-600 dark:text-amber-400': lpsStatus.variant === 'amber',
+                  'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400': lpsStatus.variant === 'emerald'
+                }"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-sm sm:text-base font-bold">{{ lpsStatus.title }}</h2>
+                  <span
+                    class="px-2.5 py-0.5 text-[11px] font-mono font-bold rounded-full uppercase tracking-wide"
+                    :class="{
+                      'bg-rose-200/80 dark:bg-rose-900 text-rose-900 dark:text-rose-200': lpsStatus.variant === 'rose',
+                      'bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200': lpsStatus.variant === 'amber',
+                      'bg-emerald-200/80 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200': lpsStatus.variant === 'emerald'
+                    }"
+                  >
+                    {{ lpsStatus.badge }}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm mt-1 leading-relaxed opacity-90" v-html="lpsStatus.descHtml"></p>
+                <div class="mt-3 pt-2.5 border-t border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] font-mono opacity-90">
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>Batas: <strong>Rp 2M</strong> / nasabah / bank (pokok + bunga)</span>
+                    <span>TBP (Okt 2026–Jan 2027): <strong>3.75%</strong> Bank Umum · <strong>6.25%</strong> BPR · <strong>2.00%</strong> Valas</span>
+                    <span>Syarat 3T: Tercatat · ≤ TBP · Tidak merugikan bank</span>
+                  </div>
+                  <button
+                    type="button"
+                    @click="openLpsDrawer"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-black/10 hover:bg-black/15 dark:bg-white/10 dark:hover:bg-white/20 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>Info Lengkap LPS</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Metric Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Final Maturity Value -->
+            <div class="reveal bg-gradient-to-br from-teal-600 to-emerald-600 dark:from-teal-700 dark:to-emerald-800 rounded-2xl p-5 text-white shadow-card flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-teal-100">
+                  Saldo Akhir
+                </span>
+                <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" />
+                  </svg>
+                </span>
+              </div>
+              <div class="mt-3">
+                <div class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums whitespace-nowrap">
+                  {{ metrics.maturity }}
+                </div>
+                <div class="text-xs text-teal-100 mt-1">
+                  {{ metrics.maturitySub }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Contributed -->
+            <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] p-5 shadow-card flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-brand-mut">
+                Total Setoran
+              </span>
+              <div class="mt-3">
+                <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                  {{ metrics.totalContributed }}
+                </div>
+                <div class="text-xs text-slate-500 dark:text-brand-mut mt-1">
+                  {{ metrics.contributedSub }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Net Interest -->
+            <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] p-5 shadow-card flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-brand-mut">
+                Bunga Bersih
+              </span>
+              <div class="mt-3">
+                <div class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+                  {{ metrics.totalNet }}
+                </div>
+                <div class="text-xs text-slate-500 dark:text-brand-mut mt-1">
+                  {{ metrics.netMonthlySub }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Tax Deducted -->
+            <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] p-5 shadow-card flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-brand-mut">
+                  Total Pajak Dibayar
+                </span>
+                <span
+                  class="px-2 py-0.5 text-[10px] font-bold rounded-full"
+                  :class="metrics.hasTax
+                    ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+                    : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'"
+                >
+                  {{ metrics.taxRateBadge }}
+                </span>
+              </div>
+              <div class="mt-3">
+                <div class="text-xl sm:text-2xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">
+                  {{ metrics.totalTax }}
+                </div>
+                <div class="text-xs text-slate-500 dark:text-brand-mut mt-1">
+                  {{ metrics.taxSub }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Effective Net Yield Strip -->
+            <div class="reveal sm:col-span-2 bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] px-5 py-3.5 shadow-card flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-brand-mut">
+                  Imbal Hasil Bersih Efektif:
+                </span>
+                <span class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {{ metrics.effectiveRate }}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-brand-mut">
+                <span>{{ metrics.effectiveNote }}</span>
+                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-brand-panel2 text-slate-600 dark:text-slate-300">
+                  {{ metrics.modeTag }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Breakdown & Interactive Growth Chart Card -->
+          <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] shadow-card p-5 sm:p-6 space-y-6">
+            <!-- Gross Interest vs. Tax Breakdown Bar -->
+            <div class="space-y-2.5 pb-5 border-b border-slate-100 dark:border-white/[0.09]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Rincian Bunga Kotor vs. Pajak</h3>
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                  {{ metrics.grossTotal }}
+                </span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-slate-100 dark:bg-brand-panel2 overflow-hidden flex">
+                <div class="h-full bg-emerald-500 transition-all duration-300" :style="{ width: metrics.netPctWidth }"></div>
+                <div class="h-full bg-rose-500 transition-all duration-300" :style="{ width: metrics.taxPctWidth }"></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span class="text-slate-500 dark:text-brand-mut">Bunga Bersih:</span>
+                  <strong class="text-slate-900 dark:text-white tabular-nums">{{ metrics.legendNetVal }}</strong>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+                  <span class="text-slate-500 dark:text-brand-mut">Pajak PPh Final:</span>
+                  <strong class="text-slate-900 dark:text-white tabular-nums">{{ metrics.legendTaxVal }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cumulative Growth Interactive Chart -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pertumbuhan Saldo: Pokok vs. Bunga Bersih</h3>
+                  <p class="text-xs text-slate-500 dark:text-brand-mut">Arahkan kursor atau ketuk batang grafik untuk melihat saldo bulanan, top-up, dan status pajak</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+                  <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span> Pokok (Awal + Top-Up)
+                  </span>
+                  <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Akum. Bunga Bersih
+                  </span>
+                </div>
+              </div>
+
+              <!-- Interactive Declarative SVG Chart Container -->
+              <div ref="chartWrapperRef" class="relative w-full h-60 sm:h-68 select-none">
+                <svg :viewBox="`0 0 ${chartData.width} ${chartData.height}`" class="w-full h-full overflow-visible">
+                  <!-- Horizontal Grid Lines & Y-Axis Labels -->
+                  <g v-for="(tick, i) in chartData.ticks" :key="'tick-' + i">
+                    <line
+                      :x1="chartData.pad.left"
+                      :x2="chartData.pad.left + chartData.chartW"
+                      :y1="tick.y"
+                      :y2="tick.y"
+                      :stroke="chartData.gridColor"
+                      stroke-width="1"
+                    />
+                    <text
+                      :x="chartData.pad.left - 8"
+                      :y="tick.y + 4"
+                      text-anchor="end"
+                      :fill="chartData.axisTextColor"
+                      font-size="10"
+                      font-weight="500"
+                    >
+                      {{ tick.label }}
+                    </text>
+                  </g>
+
+                  <!-- Stacked Bars -->
+                  <g
+                    v-for="bar in chartData.bars"
+                    :key="'bar-' + bar.row.month"
+                    style="cursor: pointer"
+                    @mouseenter="showBarTip(bar)"
+                    @mouseleave="hideBarTip"
+                    @touchstart.prevent="showBarTip(bar)"
+                  >
+                    <rect
+                      :x="bar.slotX"
+                      :y="chartData.pad.top"
+                      :width="bar.slotW"
+                      :height="chartData.chartH"
+                      fill="transparent"
+                    />
+                    <rect
+                      :x="bar.x"
+                      :y="bar.yPrincipal"
+                      :width="bar.barW"
+                      :height="bar.principalH"
+                      :rx="bar.principalRx"
+                      :fill="hoveredBar && hoveredBar.row.month === bar.row.month ? '#2563eb' : '#3b82f6'"
+                      class="transition-opacity duration-150"
+                    />
+                    <rect
+                      :x="bar.x"
+                      :y="bar.yNetInt"
+                      :width="bar.barW"
+                      :height="bar.netIntH"
+                      rx="3"
+                      :fill="hoveredBar && hoveredBar.row.month === bar.row.month ? '#059669' : '#10b981'"
+                      class="transition-opacity duration-150"
+                    />
+                    <text
+                      v-if="bar.showXLabel"
+                      :x="bar.centerX"
+                      :y="bar.xLabelY"
+                      text-anchor="middle"
+                      :fill="chartData.axisTextColor"
+                      font-size="10"
+                      font-weight="500"
+                    >
+                      B{{ bar.row.month }}
+                    </text>
+                  </g>
+
+                  <!-- Tax Threshold Crossing Marker -->
+                  <g v-if="chartData.taxMarker">
+                    <line
+                      :x1="chartData.taxMarker.x"
+                      :x2="chartData.taxMarker.x"
+                      :y1="chartData.taxMarker.y1"
+                      :y2="chartData.taxMarker.y2"
+                      stroke="#f59e0b"
+                      stroke-width="1.5"
+                      stroke-dasharray="4 3"
+                    />
+                    <text
+                      :x="chartData.taxMarker.labelX"
+                      :y="chartData.taxMarker.labelY"
+                      text-anchor="middle"
+                      :fill="isDark ? '#fbbf24' : '#d97706'"
+                      font-size="10"
+                      font-weight="700"
+                    >
+                      {{ chartData.taxMarker.text }}
+                    </text>
+                  </g>
+                </svg>
+
+                <!-- Floating Chart Tooltip -->
+                <div
+                  class="pointer-events-none transition-opacity duration-150 absolute z-20 bg-slate-900/95 dark:bg-brand-panel2/95 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-lg border border-slate-700/60 min-w-[255px] whitespace-nowrap"
+                  :class="hoveredBar ? 'opacity-100' : 'opacity-0'"
+                  :style="tooltipStyle"
+                >
+                  <template v-if="hoveredBar">
+                    <div class="font-bold text-teal-300 mb-1.5 flex items-center justify-between gap-3">
+                      <span>Bulan {{ hoveredBar.row.month }}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10">
+                        {{ hoveredBar.row.taxStatus === 'taxable' ? 'Pajak 20%' : (hoveredBar.row.taxStatus === 'mixed' ? 'Lewat → 20%' : 'Bebas Pajak 0%') }}
+                      </span>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="flex justify-between gap-4">
+                        <span class="text-slate-300">Total Setoran:</span>
+                        <span class="font-semibold text-blue-300 tabular-nums">{{ formatIDR(hoveredBar.row.totalContributedSoFar) }}</span>
+                      </div>
+                      <div v-if="hoveredBar.row.topUpAdded > 0" class="flex justify-between gap-4">
+                        <span class="text-slate-300">Top-Up Bulan Ini:</span>
+                        <span class="font-semibold text-sky-300 tabular-nums">+{{ formatIDR(hoveredBar.row.topUpAdded) }}</span>
+                      </div>
+                      <div class="flex justify-between gap-4">
+                        <span class="text-slate-300">Akum. Bunga Bersih:</span>
+                        <span class="font-semibold text-emerald-300 tabular-nums">+{{ formatIDR(hoveredBar.row.cumulativeNet) }}</span>
+                      </div>
+                      <div class="flex justify-between gap-4">
+                        <span class="text-slate-300">Akum. Pajak:</span>
+                        <span class="font-semibold text-rose-300 tabular-nums">{{ formatIDR(hoveredBar.row.cumulativeTax) }}</span>
+                      </div>
+                      <div class="flex justify-between gap-4 pt-1 border-t border-white/10">
+                        <span class="text-slate-300">Total Nilai:</span>
+                        <span class="font-bold text-white tabular-nums">{{ formatIDR(hoveredBar.row.endingBalance) }}</span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Month-by-Month Simulation Table -->
+          <div class="reveal bg-white dark:bg-brand-panel rounded-2xl border border-slate-200/80 dark:border-white/[0.09] shadow-card overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Jadwal Simulasi Bulanan</h3>
+                <p class="text-xs text-slate-500 dark:text-brand-mut mt-0.5">
+                  {{ metrics.tableSubtitle }}
+                </p>
+              </div>
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-brand-panel2 text-slate-600 dark:text-slate-300">
+                {{ metrics.tableRowCount }}
+              </span>
+            </div>
+
+            <div class="overflow-x-auto max-h-[420px] custom-scrollbar">
+              <table class="w-full text-left border-collapse">
+                <thead class="sticky top-0 z-10 bg-slate-50/95 dark:bg-brand-panel2/95 backdrop-blur-sm text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-mut border-b border-slate-200 dark:border-white/[0.12]">
+                  <tr>
+                    <th class="py-3 px-4">Bulan</th>
+                    <th class="py-3 px-4 text-right">Top-Up Masuk</th>
+                    <th class="py-3 px-4 text-right">Pokok Akhir</th>
+                    <th class="py-3 px-4 text-right">Bunga Kotor</th>
+                    <th class="py-3 px-4 text-right">Pajak (20%)</th>
+                    <th class="py-3 px-4 text-right">Bunga Bersih</th>
+                    <th class="py-3 px-4 text-center">Status Pajak</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm tabular-nums">
+                  <tr
+                    v-for="row in simulation.rows"
+                    :key="row.month"
+                    class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      Bulan {{ row.month }}
+                    </td>
+                    <td
+                      class="py-3 px-4 text-right whitespace-nowrap"
+                      :class="row.topUpAdded > 0 ? 'text-blue-600 dark:text-blue-400 font-semibold' : 'text-slate-400 dark:text-slate-500'"
+                    >
+                      {{ row.topUpAdded > 0 ? '+' + formatIDR(row.topUpAdded) : '—' }}
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                      {{ formatIDR(row.endingPrincipal) }}
+                    </td>
+                    <td class="py-3 px-4 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {{ formatIDR(row.grossInterest) }}
+                    </td>
+                    <td
+                      class="py-3 px-4 text-right whitespace-nowrap"
+                      :class="row.taxAmount > 0 ? 'text-rose-600 dark:text-rose-400 font-medium' : 'text-slate-400 dark:text-slate-500'"
+                    >
+                      {{ formatIDR(row.taxAmount) }}
+                    </td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                      +{{ formatIDR(row.netInterest) }}
+                    </td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                      <span
+                        v-if="row.taxStatus === 'taxable'"
+                        class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300"
+                      >
+                        Pajak 20%
+                      </span>
+                      <span
+                        v-else-if="row.taxStatus === 'mixed'"
+                        class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300"
+                      >
+                        Lewat → 20%
+                      </span>
+                      <span
+                        v-else
+                        class="inline-flex items-center px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300"
+                      >
+                        Bebas Pajak
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- Right-Side Slide-In Drawer: Panduan Lengkap Penjaminan LPS -->
+    <div
+      class="fixed inset-0 z-50 transition-opacity duration-300"
+      :class="lpsDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lps-drawer-title"
+    >
+      <!-- Backdrop -->
+      <div
+        class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+        @click="closeLpsDrawer"
+      ></div>
+
+      <!-- Slide-In Panel -->
+      <aside
+        class="absolute top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-brand-panel border-l border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col transition-transform duration-300 ease-out"
+        :class="lpsDrawerOpen ? 'translate-x-0' : 'translate-x-full'"
+      >
+        <!-- Drawer Header -->
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3 shrink-0 bg-slate-50/80 dark:bg-brand-panel2/80">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-brand-acc/15 text-emerald-700 dark:text-brand-acc flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 id="lps-drawer-title" class="text-base font-bold text-slate-900 dark:text-white">
+                Panduan Penjaminan Simpanan LPS
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-brand-mut">
+                Lembaga Penjamin Simpanan · Periode Okt 2026 – Jan 2027
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="closeLpsDrawer"
+            aria-label="Tutup panel info LPS"
+            class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-brand-mut dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <!-- 1. Apa itu LPS -->
+          <section class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              1. Apa itu Dana Jaminan LPS?
+            </h3>
+            <p>
+              <strong>Lembaga Penjamin Simpanan (LPS)</strong> adalah lembaga independen yang dibentuk berdasarkan UU No. 24 Tahun 2004 untuk menjamin simpanan nasabah perbankan di Indonesia (tabungan, giro, deposito, sertifikat deposito, dan simpanan syariah).
+            </p>
+            <p>
+              Jika suatu bank mengalami gagal bayar dan izin usahanya dicabut oleh OJK, LPS akan membayarkan kembali dana simpanan nasabah yang memenuhi syarat penjaminan.
+            </p>
+          </section>
+
+          <!-- 2. Batas Maksimal Rp 2 Miliar -->
+          <section class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-4 space-y-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
+              <span>2. Batas Maksimal Penjaminan</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Rp 2 Miliar</span>
+            </h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+              <li>Maksimal <strong>Rp 2.000.000.000</strong> per nasabah per bank.</li>
+              <li>Nilai yang dihitung adalah <strong>gabungan seluruh rekening</strong> (tabungan + giro + deposito, termasuk pokok dan bunga/bagi hasil) di bank yang sama.</li>
+              <li>Jika Anda memiliki simpanan di beberapa bank berbeda, batas Rp 2 Miliar berlaku <strong>terpisah di masing-masing bank</strong>.</li>
+              <li>Untuk rekening gabungan (<em>joint account</em>), saldo dibagi rata sesuai jumlah pemilik rekening sebelum digabungkan dengan rekening pribadi masing-masing.</li>
+            </ul>
+          </section>
+
+          <!-- 3. Tingkat Bunga Penjaminan (TBP) -->
+          <section class="space-y-2.5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              3. Tingkat Bunga Penjaminan (TBP)
+            </h3>
+            <p class="text-xs sm:text-sm">
+              Periode berlaku <strong>1 Oktober 2026 – 31 Januari 2027</strong>:
+            </p>
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-3">
+                <div class="text-[11px] text-slate-500 dark:text-brand-mut font-medium">Bank Umum (IDR)</div>
+                <div class="text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">3,75%</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-3">
+                <div class="text-[11px] text-slate-500 dark:text-brand-mut font-medium">BPR / BPRS (IDR)</div>
+                <div class="text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">6,25%</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-3">
+                <div class="text-[11px] text-slate-500 dark:text-brand-mut font-medium">Bank Umum (Valas)</div>
+                <div class="text-lg font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">2,00%</div>
+              </div>
+            </div>
+            <div class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50/70 dark:bg-brand-panel2/60 p-3.5 space-y-1.5 text-xs">
+              <div>
+                <strong>Bank Umum (IDR / Valas):</strong> Bank konvensional maupun syariah berskala nasional/digital (misalnya BCA, Mandiri, BRI, BNI, Bank Jago, Seabank, dll.) yang menyediakan layanan lalu lintas pembayaran penuh.
+              </div>
+              <div>
+                <strong>BPR / BPRS (IDR):</strong> <em>Bank Perekonomian Rakyat</em> (konvensional) dan <em>Bank Perekonomian Rakyat Syariah</em> — bank yang fokus melayani UMKM dan masyarakat daerah tanpa layanan giro/lalu lintas pembayaran penuh. Karena biaya dan profil risikonya berbeda, LPS menetapkan batas TBP BPR/BPRS lebih tinggi (<strong>6,25%</strong>) dibanding Bank Umum (<strong>3,75%</strong>).
+              </div>
+            </div>
+            <div class="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs text-amber-950 dark:text-amber-200">
+              <strong>Penting:</strong> Jika suku bunga deposito Anda melebihi TBP (misalnya promo bank digital 5%–6% p.a.), maka <strong>seluruh simpanan (pokok + bunga)</strong> menjadi tidak dijamin LPS — bukan hanya selisih bunganya saja.
+            </div>
+          </section>
+
+          <!-- 4. Syarat 3T -->
+          <section class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              4. Syarat 3T Agar Simpanan Dijamin
+            </h3>
+            <div class="space-y-2 text-xs sm:text-sm">
+              <div class="flex gap-2.5 items-start">
+                <span class="px-2 py-0.5 rounded-md font-mono font-bold text-xs bg-brand-acc/20 text-emerald-800 dark:text-brand-acc shrink-0">T1</span>
+                <div><strong>Tercatat dalam pembukuan bank:</strong> Simpanan resmi tercatat di sistem bank dan nasabah memiliki bukti kepemilikan (bilyet/mutasi).</div>
+              </div>
+              <div class="flex gap-2.5 items-start">
+                <span class="px-2 py-0.5 rounded-md font-mono font-bold text-xs bg-brand-acc/20 text-emerald-800 dark:text-brand-acc shrink-0">T2</span>
+                <div><strong>Tingkat bunga tidak melebihi TBP:</strong> Termasuk memperhitungkan hadiah/<em>cashback</em> langsung yang membuat imbal hasil efektif melampaui TBP.</div>
+              </div>
+              <div class="flex gap-2.5 items-start">
+                <span class="px-2 py-0.5 rounded-md font-mono font-bold text-xs bg-brand-acc/20 text-emerald-800 dark:text-brand-acc shrink-0">T3</span>
+                <div><strong>Tidak melakukan tindakan yang merugikan bank:</strong> Misalnya memiliki kredit macet atau terlibat kecurangan (<em>fraud</em>) di bank tersebut.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Efek Jika Tidak Dijamin LPS -->
+          <section class="rounded-xl border border-rose-300/70 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/25 p-4 space-y-2 text-xs sm:text-sm text-rose-950 dark:text-rose-100">
+            <h3 class="text-sm font-bold text-rose-900 dark:text-rose-200">
+              5. Apa Efeknya Jika Simpanan Tidak Dijamin LPS?
+            </h3>
+            <ul class="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Selama bank sehat:</strong> Tidak ada dampak langsung — bank tetap wajib membayar pokok dan bunga penuh saat jatuh tempo sesuai perjanjian.
+              </li>
+              <li>
+                <strong>Jika bank gagal bayar &amp; izin dicabut (likuidasi):</strong> LPS <strong>tidak membayarkan klaim</strong> atas simpanan yang melanggar syarat 3T (misalnya bunga &gt; TBP) atau porsi saldo di atas Rp 2 Miliar.
+              </li>
+              <li>
+                <strong>Pengembalian bergantung pada sisa aset bank:</strong> Dana tidak otomatis hangus, tetapi harus menunggu <strong>Tim Likuidasi</strong> menjual aset bank dan dibagikan sesuai urutan prioritas UU No. 24/2004 (setelah biaya likuidasi, hak karyawan, pajak, dan penggantian dana LPS). Jika aset tidak mencukupi, dana bisa kembali sebagian atau tidak kembali.
+              </li>
+              <li>
+                <strong>Bukan <em>force majeure</em>:</strong> Kondisi ini adalah <strong>risiko gagal bayar bank</strong> yang secara hukum ditanggung sendiri oleh depositor karena menyepakati bunga di atas TBP atau menempatkan dana melebihi batas penjaminan.
+              </li>
+            </ul>
+          </section>
+
+          <!-- 6. Tips Praktis & Checklist Sebelum Setuju -->
+          <section class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-4 space-y-1.5 text-xs sm:text-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">6. Wajib Dicek Sebelum Menyepakati Perjanjian Bank</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Pastikan Anda membaca klausul penjaminan LPS pada formulir/aplikasi pembukaan deposito — bank wajib menginformasikan jika bunga promo melebihi TBP.</li>
+              <li>Jika total dana mendekati atau melebihi <strong>Rp 2 Miliar</strong>, pecah penempatan ke beberapa bank berbeda.</li>
+              <li>Untuk pajak PPh Final 20%, batas bebas pajak <strong>Rp 7,5 Juta</strong> juga dihitung dari gabungan seluruh tabungan &amp; deposito di bank yang sama.</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3 shrink-0 bg-slate-50/80 dark:bg-brand-panel2/80">
+          <span class="text-[11px] text-slate-500 dark:text-brand-mut">
+            Referensi: LPS &amp; deposito.co.id
+          </span>
+          <button
+            type="button"
+            @click="closeLpsDrawer"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-brand-acc dark:text-brand-bg hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            Mengerti, Tutup
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Right-Side Slide-In Drawer: Panduan Lengkap PPh Final 20% -->
+    <div
+      class="fixed inset-0 z-50 transition-opacity duration-300"
+      :class="taxDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tax-drawer-title"
+    >
+      <!-- Backdrop -->
+      <div
+        class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+        @click="closeTaxDrawer"
+      ></div>
+
+      <!-- Slide-In Panel -->
+      <aside
+        class="absolute top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-brand-panel border-l border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col transition-transform duration-300 ease-out"
+        :class="taxDrawerOpen ? 'translate-x-0' : 'translate-x-full'"
+      >
+        <!-- Drawer Header -->
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3 shrink-0 bg-slate-50/80 dark:bg-brand-panel2/80">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 id="tax-drawer-title" class="text-base font-bold text-slate-900 dark:text-white">
+                Panduan Pajak PPh Final 20% Deposito
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-brand-mut">
+                PP No. 131 Tahun 2000 jo. PMK No. 212/PMK.03/2018
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="closeTaxDrawer"
+            aria-label="Tutup panel info PPh Final"
+            class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-brand-mut dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 space-y-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <!-- 1. Apa itu PPh Final 20% -->
+          <section class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              1. Apa itu PPh Final 20% atas Bunga Deposito?
+            </h3>
+            <p>
+              Berdasarkan <strong>PP No. 131 Tahun 2000</strong> dan <strong>PMK No. 212/PMK.03/2018</strong>, penghasilan berupa bunga deposito, tabungan, dan diskonto SBI dikenakan <strong>Pajak Penghasilan (PPh) Final sebesar 20%</strong> dari jumlah bruto bunga (untuk Wajib Pajak dalam negeri &amp; BUT).
+            </p>
+            <p>
+              Pajak ini dipotong langsung secara otomatis oleh bank setiap kali bunga dibayarkan atau dikreditkan ke rekening Anda.
+            </p>
+          </section>
+
+          <!-- 2. Batas Bebas Pajak Rp 7,5 Juta -->
+          <section class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-4 space-y-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
+              <span>2. Batas Bebas Pajak (Agregasi per Bank)</span>
+              <span class="px-2 py-0.5 text-xs font-mono font-bold rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Rp 7,5 Juta</span>
+            </h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+              <li>Batas bebas pajak <strong>Rp 7.500.000</strong> dihitung dari <strong>total gabungan seluruh tabungan, deposito, dan SBI</strong> milik Anda di <strong>bank yang sama</strong> — bukan per bilyet atau per rekening.</li>
+              <li>Jika total gabungan saldo ≤ Rp 7.500.000, maka bunga <strong>bebas pajak (0%)</strong>.</li>
+              <li>Jika total gabungan saldo &gt; Rp 7.500.000, maka <strong>seluruh bunga</strong> yang diperoleh dikenakan PPh Final 20% (bukan hanya selisih di atas Rp 7,5 Juta).</li>
+            </ul>
+          </section>
+
+          <!-- 3. Contoh Kasus -->
+          <section class="space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              3. Contoh Perhitungan Gabungan Saldo
+            </h3>
+            <div class="rounded-xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-1.5">
+              <div><strong>Contoh:</strong> Anda punya tabungan eksisting <strong>Rp 3.500.000</strong> di Bank A, lalu membuka deposito baru <strong>Rp 7.000.000</strong> di Bank A.</div>
+              <div>Total saldo di Bank A = <strong>Rp 10.500.000</strong> (&gt; Rp 7.500.000). Maka seluruh bunga deposito Rp 7.000.000 tersebut langsung dikenakan <strong>PPh Final 20%</strong> sejak bulan pertama.</div>
+            </div>
+          </section>
+
+          <!-- 4. Sifat Final & Pelaporan SPT -->
+          <section class="rounded-xl border border-slate-200 dark:border-white/[0.09] bg-slate-50 dark:bg-brand-panel2 p-4 space-y-1.5 text-xs sm:text-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">4. Sifat Final &amp; Pelaporan SPT Tahunan</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Karena bersifat <strong>Final</strong>, pajak yang sudah dipotong bank dianggap lunas dan tidak digabung lagi dengan penghasilan kena pajak progresif (gaji/usaha) di akhir tahun.</li>
+              <li>Anda tetap perlu melaporkan total bunga bruto dan PPh Final yang telah dipotong pada lampiran <strong>Penghasilan yang Dikenakan Pajak Final</strong> di SPT Tahunan.</li>
+              <li>Ketentuan pengecualian Rp 7,5 Juta tidak berlaku jika simpanan sengaja dipecah-pecah di bank yang sama untuk menghindari pemotongan pajak.</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="px-5 sm:px-6 py-3.5 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-3 shrink-0 bg-slate-50/80 dark:bg-brand-panel2/80">
+          <span class="text-[11px] text-slate-500 dark:text-brand-mut">
+            Referensi: PP 131/2000 &amp; PMK 212/2018
+          </span>
+          <button
+            type="button"
+            @click="closeTaxDrawer"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-brand-acc dark:text-brand-bg hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            Mengerti, Tutup
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Toast Notification -->
+    <div
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-5 right-5 z-50 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5"
+      :class="toastVisible ? 'translate-y-0 opacity-100' : 'translate-y-16 opacity-0 pointer-events-none'"
+    >
+      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span>{{ toastMessage }}</span>
+    </div>
+  </div>
+
+  <script type="module" src="../js/deposito/app.js?v=20261202l"></script>
+</body>
+</html>

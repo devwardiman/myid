@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Hashing SHA-256 — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-lg shrink-0 shadow-lg shadow-brand-acc/20">
+          #
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-digital</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              05 · SHA-256
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Hashing (SHA-256)
+            </h1>
+            <button
+              type="button"
+              @click="showDrawer = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Fungsi kriptografi <strong class="text-emerald-300 font-medium">satu arah (one-way)</strong> yang mengubah data ukuran apa pun menjadi sidik jari digital tetap sepanjang <code class="font-mono text-emerald-300">256-bit</code> (64 karakter hex).
+          </p>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono self-start shrink-0">
+        <span>🔒</span>
+        <span>Satu Arah (Tidak Bisa Didekripsi)</span>
+      </div>
+    </header>
+
+    <!-- Main Playground -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Input & Hash Output -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Input A -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              Input Data (Teks Apa Saja)
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                @click="inputA = ''"
+                class="text-xs font-mono text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+              >
+                Kosongkan
+              </button>
+            </div>
+          </div>
+          <textarea
+            v-model="inputA"
+            rows="3"
+            placeholder="Ketik teks apa saja untuk melihat sidik jari SHA-256..."
+            class="w-full bg-brand-panel2 rounded-xl p-3.5 font-mono text-sm text-brand-tx placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-emerald-400/60 resize-y"
+          ></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="preset in presets"
+                :key="preset.label"
+                @click="inputA = preset.value"
+                :class="inputA === preset.value ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-semibold' : 'border-white/10 bg-brand-panel2 text-brand-mut hover:text-brand-tx'"
+                class="px-2.5 py-1 rounded-md border text-xs font-mono transition-colors cursor-pointer"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+            <span class="text-[11px] font-mono text-brand-mut">
+              {{ byteLength(inputA) }} byte → selalu 32 byte
+            </span>
+          </div>
+        </div>
+
+        <!-- Output Hero Card -->
+        <div class="bg-gradient-to-br from-emerald-950/45 to-teal-950/35 border-emerald-500/30 backdrop-blur-[2px] rounded-2xl p-5 border space-y-2.5 shadow-lg">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-white/90 font-semibold">
+              Digest SHA-256 (64 Karakter Hex · 256-bit)
+            </label>
+            <button
+              @click="copyHash"
+              class="px-2.5 py-1 rounded-md bg-black/25 border border-white/20 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin!' : 'Salin' }}
+            </button>
+          </div>
+          <div class="w-full bg-black/25 rounded-xl p-3.5 font-mono text-sm text-white border border-white/15 break-all select-all leading-relaxed">
+            {{ hashA || '—' }}
+          </div>
+        </div>
+
+        <!-- MD5 (Deprecated) Comparison -->
+        <div class="bg-amber-950/25 rounded-2xl p-4 border border-amber-500/25 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-amber-300 font-semibold">MD5 (128-bit · 32 Hex)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                * Deprecated (Usang)
+              </span>
+            </div>
+            <span class="text-[11px] font-mono text-amber-200/70">Jangan dipakai untuk keamanan</span>
+          </div>
+          <div class="w-full bg-black/30 rounded-xl px-3.5 py-2.5 font-mono text-xs text-amber-200/90 border border-amber-500/15 break-all select-all">
+            {{ md5A || '—' }}
+          </div>
+          <p class="text-[11px] text-amber-100/70 leading-relaxed">
+            * MD5 sudah rentan terhadap <strong>collision attack</strong> (dua file berbeda bisa menghasilkan hash MD5 yang sama persis). Hanya tersisa untuk checksum non-keamanan lama.
+          </p>
+        </div>
+
+        <!-- HMAC-SHA-256 (Keyed Hash) -->
+        <div class="bg-brand-panel rounded-2xl p-4 card-border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-sky-300 font-semibold">HMAC-SHA-256 (256-bit · Keyed)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                Autentikasi Pesan
+              </span>
+            </div>
+            <button
+              type="button"
+              @click="randomizeHmacKey"
+              class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-brand-panel2 hover:bg-white/10 border border-white/10 text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+            >
+              Acak Kunci
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label class="text-[11px] font-mono text-brand-mut shrink-0">Secret Key:</label>
+            <input
+              v-model="hmacKey"
+              type="text"
+              placeholder="Masukkan kunci rahasia..."
+              class="w-full bg-brand-bg rounded-lg px-3 py-1.5 font-mono text-xs text-brand-tx border border-white/10 focus:outline-none focus:border-sky-400/60"
+            />
+          </div>
+          <div class="w-full bg-black/30 rounded-xl px-3.5 py-2.5 font-mono text-xs text-sky-200 border border-sky-500/20 break-all select-all">
+            {{ hmacA || '—' }}
+          </div>
+          <p class="text-[11px] text-brand-mut leading-relaxed">
+            Berbeda dengan SHA-256 biasa, <strong class="text-brand-tx">HMAC-SHA-256</strong> mencampurkan <em>Secret Key</em> ke dalam proses hashing. Digunakan pada <strong class="text-sky-300">JWT, Webhook API, &amp; TLS</strong> agar penyerang tidak bisa memalsukan hash tanpa mengetahui kuncinya.
+          </p>
+        </div>
+
+        <!-- Avalanche Effect Comparator -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">
+                Uji Efek Avalanche (Bandingkan dengan Input B)
+              </h2>
+              <p class="text-xs text-brand-mut mt-0.5">
+                Ubah 1 huruf saja pada Input B dan lihat berapa persen bit hash yang berubah.
+              </p>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-brand-panel2 border border-white/10 text-brand-acc">
+              {{ diffStats.changedBits }} / 256 bit berubah ({{ diffStats.percent }}%)
+            </span>
+          </div>
+
+          <input
+            type="text"
+            v-model="inputB"
+            placeholder="Ketik teks pembanding..."
+            class="w-full bg-brand-panel2 rounded-xl px-3.5 py-2.5 font-mono text-sm text-brand-tx placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-emerald-400/60"
+          />
+
+          <!-- Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="w-full h-2 rounded-full bg-brand-panel2 overflow-hidden border border-white/5">
+              <div
+                class="h-full bg-gradient-to-r from-emerald-400 to-brand-acc transition-all duration-300"
+                :style="{ width: diffStats.percent + '%' }"
+              ></div>
+            </div>
+            <div class="bg-brand-panel2 rounded-xl p-3 font-mono text-xs break-all leading-relaxed border border-white/5">
+              <span
+                v-for="(ch, idx) in hashB.split('')"
+                :key="idx"
+                :class="hashA[idx] !== ch ? 'text-amber-300 font-bold' : 'text-brand-mut/60'"
+              >{{ ch }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Properties & Info -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Properties Card -->
+        <div class="bg-emerald-950/30 rounded-2xl p-5 border border-emerald-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">Sifat Utama Hash</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SHA-2</span>
+          </div>
+
+          <div class="bg-black/30 rounded-xl p-3.5 font-mono text-xs space-y-2 border border-emerald-500/15 text-emerald-100/90">
+            <div>1. <span class="text-emerald-300">Deterministik:</span> Input sama → Hash selalu sama</div>
+            <div>2. <span class="text-emerald-300">Panjang Tetap:</span> Selalu 256-bit (64 hex)</div>
+            <div>3. <span class="text-amber-300">Satu Arah:</span> Hash tidak bisa dibalik ke teks asli</div>
+            <div>4. <span class="text-amber-300">Avalanche:</span> Ubah 1 bit → ~50% bit hash berubah</div>
+          </div>
+
+          <p class="text-xs text-emerald-100/75 leading-relaxed">
+            Berbeda dengan Caesar, Vigenère, atau XOR, hashing <strong class="text-white">bukan enkripsi</strong> karena tidak ada kunci dan tidak ada proses dekripsi.
+          </p>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] font-mono text-emerald-300/80">Web Crypto API · Native</span>
+
+          </div>
+        </div>
+
+        <!-- Real-World Use Cases -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">Dipakai di Mana Saja?</h2>
+          <div class="space-y-2.5 text-xs text-brand-mut">
+            <div class="p-3 rounded-xl bg-brand-panel2 border border-white/5 space-y-1">
+              <div class="font-semibold text-brand-tx">1. Verifikasi Integritas File (Checksum)</div>
+              <p>Memastikan file unduhan tidak rusak atau disisipi malware — cukup cocokkan hash SHA-256-nya.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-brand-panel2 border border-white/5 space-y-1">
+              <div class="font-semibold text-brand-tx">2. Penyimpanan Password (+ Salt)</div>
+              <p>Server tidak menyimpan password asli Anda, melainkan hash-nya agar aman jika database bocor.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-brand-panel2 border border-white/5 space-y-1">
+              <div class="font-semibold text-brand-tx">3. Blockchain &amp; Tanda Tangan Digital</div>
+              <p>Setiap blok di Bitcoin/Git commit diidentifikasi oleh hash SHA-256 dari isinya.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-over Drawer: Cara Kerja di Balik Layar -->
+    <transition name="drawer-fade">
+      <div
+        v-if="showDrawer"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="showDrawer = false"
+      >
+        <aside class="w-full max-w-lg bg-brand-panel border-l border-white/10 h-dvh flex flex-col shadow-2xl">
+          <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-brand-panel2 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-mono font-bold text-base shrink-0">
+                #
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-brand-tx truncate">Cara Kerja Hashing SHA-256</h2>
+                <p class="text-xs text-brand-mut truncate">Fungsi Satu Arah · 64 Putaran Kompresi</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="showDrawer = false"
+              class="w-8 h-8 rounded-lg hover:bg-white/10 text-brand-mut hover:text-brand-tx flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Tutup"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+            <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+              <h3 class="font-semibold text-brand-tx">1. Kenapa Tidak Bisa Didekripsi?</h3>
+              <p class="text-xs">
+                SHA-256 memotong data menjadi blok 512-bit, lalu mencampurnya melalui <strong class="text-white">64 putaran</strong> operasi bitwise (<code class="font-mono text-emerald-300">AND, XOR, ROTR, SHR</code>) dan penjumlahan modulo <code class="font-mono text-white">2³²</code>. Banyak informasi yang "terlipat" sehingga mustahil dibalik ke input aslinya.
+              </p>
+            </div>
+
+            <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-2">
+              <h3 class="font-semibold text-emerald-300">2. Efek Avalanche</h3>
+              <p class="text-xs text-emerald-100/80">
+                Perubahan sekecil apa pun (misal huruf besar <code class="font-mono text-white">'H'</code> menjadi <code class="font-mono text-white">'h'</code>) menyebar ke seluruh 256 bit dalam beberapa putaran, sehingga sekitar <strong class="text-white">50% bit output berubah</strong> secara acak.
+              </p>
+            </div>
+
+            <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/25 space-y-2">
+              <h3 class="font-semibold text-amber-300">3. Apakah Kuantum Bisa Membobol SHA-256?</h3>
+              <p class="text-xs text-amber-100/80">
+                Algoritma kuantum <em>Grover</em> hanya mempercepat pencarian dari <code class="font-mono text-white">2²⁵⁶</code> menjadi <code class="font-mono text-white">2¹²⁸</code> — angka yang masih jauh melampaui kemampuan komputer mana pun di alam semesta. Jadi SHA-256 tetap aman di era kuantum!
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, watch, computed, onMounted } = Vue;
+
+    const encoder = new TextEncoder();
+
+    async function sha256Hex(text) {
+      const data = encoder.encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    async function hmacSha256Hex(keyStr, msgStr) {
+      const keyBytes = encoder.encode(keyStr || '');
+      const rawKey = keyBytes.length ? keyBytes : new Uint8Array([0]);
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        rawKey,
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const sig = await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(msgStr));
+      return Array.from(new Uint8Array(sig))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    // Pure-JS MD5 (RFC 1321) for educational comparison only (Deprecated)
+    function md5Hex(str) {
+      const bytes = encoder.encode(str);
+      const len = bytes.length;
+      const words = [];
+      for (let i = 0; i < len; i++) {
+        words[i >> 2] |= bytes[i] << ((i % 4) * 8);
+      }
+      words[len >> 2] |= 0x80 << ((len % 4) * 8);
+      const totalWords = (((len + 8) >> 6) + 1) * 16;
+      while (words.length < totalWords) words.push(0);
+      words[totalWords - 2] = (len * 8) >>> 0;
+      words[totalWords - 1] = Math.floor((len * 8) / 0x100000000);
+
+      const S = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+      ];
+      const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0);
+
+      let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+      for (let i = 0; i < totalWords; i += 16) {
+        let A = a0, B = b0, C = c0, D = d0;
+        for (let j = 0; j < 64; j++) {
+          let F, g;
+          if (j < 16) { F = (B & C) | (~B & D); g = j; }
+          else if (j < 32) { F = (D & B) | (~D & C); g = (5 * j + 1) % 16; }
+          else if (j < 48) { F = B ^ C ^ D; g = (3 * j + 5) % 16; }
+          else { F = C ^ (B | ~D); g = (7 * j) % 16; }
+          const temp = D;
+          D = C;
+          C = B;
+          const sum = (A + F + K[j] + (words[i + g] | 0)) >>> 0;
+          B = (B + ((sum << S[j]) | (sum >>> (32 - S[j])))) >>> 0;
+          A = temp;
+        }
+        a0 = (a0 + A) >>> 0;
+        b0 = (b0 + B) >>> 0;
+        c0 = (c0 + C) >>> 0;
+        d0 = (d0 + D) >>> 0;
+      }
+      return [a0, b0, c0, d0].map((w) =>
+        [0, 8, 16, 24].map((s) => ((w >>> s) & 0xff).toString(16).padStart(2, '0')).join('')
+      ).join('');
+    }
+
+    function countDiffBits(hexA, hexB) {
+      if (!hexA || !hexB || hexA.length !== 64 || hexB.length !== 64) {
+        return { changedBits: 0, percent: '0.0' };
+      }
+      let diff = 0;
+      for (let i = 0; i < 64; i++) {
+        let xor = parseInt(hexA[i], 16) ^ parseInt(hexB[i], 16);
+        while (xor) {
+          diff += xor & 1;
+          xor >>= 1;
+        }
+      }
+      return {
+        changedBits: diff,
+        percent: ((diff / 256) * 100).toFixed(1),
+      };
+    }
+
+    createApp({
+      setup() {
+        const inputA = ref('Halo Dunia');
+        const inputB = ref('Halo dunia');
+        const hashA = ref('');
+        const hashB = ref('');
+        const hmacKey = ref('kunci-rahasia-api');
+        const hmacA = ref('');
+        const md5A = computed(() => md5Hex(inputA.value));
+        const copied = ref(false);
+        const showDrawer = ref(false);
+
+        const presets = [
+          { label: 'Halo Dunia', value: 'Halo Dunia' },
+          { label: 'halo dunia', value: 'halo dunia' },
+          { label: 'Kosong ("")', value: '' },
+          { label: 'Pesan Panjang', value: 'Kriptografi modern menjaga keamanan internet setiap hari.' },
+        ];
+
+        async function updateHashes() {
+          hashA.value = await sha256Hex(inputA.value);
+          hashB.value = await sha256Hex(inputB.value);
+          hmacA.value = await hmacSha256Hex(hmacKey.value, inputA.value);
+        }
+
+        function randomizeHmacKey() {
+          const bytes = new Uint8Array(8);
+          crypto.getRandomValues(bytes);
+          hmacKey.value = 'key-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        watch([inputA, inputB, hmacKey], updateHashes);
+        onMounted(updateHashes);
+
+        const diffStats = computed(() => countDiffBits(hashA.value, hashB.value));
+
+        function byteLength(str) {
+          return encoder.encode(str).length;
+        }
+
+        async function copyHash() {
+          if (!hashA.value) return;
+          try {
+            await navigator.clipboard.writeText(hashA.value);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {
+            // Clipboard API mungkin tidak tersedia di konteks non-HTTPS
+          }
+        }
+
+        return {
+          inputA,
+          inputB,
+          hashA,
+          hashB,
+          hmacKey,
+          hmacA,
+          md5A,
+          copied,
+          showDrawer,
+          presets,
+          diffStats,
+          byteLength,
+          copyHash,
+          randomizeHmacKey,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script src="nav.js?v=12"></script>
+</body>
+</html>

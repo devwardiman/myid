@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id" class="dark antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Vigenère Cipher — Lab Kripto | devwardiman.my.id</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
+
+  <!-- Self-hosted Inter font, Tailwind CSS & Vue 3 -->
+  <link rel="stylesheet" href="../vendor/inter/inter.css" />
+  <link rel="preload" as="script" href="../vendor/tailwindcss.js" />
+  <link rel="preload" as="script" href="../vendor/vue.global.prod.js" />
+  <script src="../vendor/tailwindcss.js"></script>
+  <script src="../vendor/vue.global.prod.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              bg: '#0A0B0E',
+              panel: '#10121A',
+              panel2: '#161926',
+              tx: '#F4F4EF',
+              mut: '#8E93A1',
+              acc: '#C6FF4A',
+              live: '#3DDC84',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #F4F4EF;
+      background-image: radial-gradient(#1e293b 0.75px, transparent 0.75px), radial-gradient(#1e293b 0.75px, #090d16 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-attachment: fixed;
+    }
+
+    .card-border {
+      border: 1px solid rgba(242, 242, 236, 0.09);
+    }
+
+    .drawer-fade-enter-active,
+    .drawer-fade-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .drawer-fade-enter-from,
+    .drawer-fade-leave-to {
+      opacity: 0;
+    }
+    .drawer-fade-enter-active aside,
+    .drawer-fade-leave-active aside {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-fade-enter-from aside,
+    .drawer-fade-leave-to aside {
+      transform: translateX(100%);
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-acc selection:text-brand-bg">
+  <div id="app" v-cloak class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+
+    <!-- Top Module Bar -->
+    <nav id="crypto-top-nav" aria-label="Navigasi Modul Kripto"></nav>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/10">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-brand-acc text-brand-bg flex items-center justify-center font-mono font-bold text-lg shrink-0 shadow-lg shadow-brand-acc/20">
+          Vₖ
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-widest text-brand-mut">
+            <a href="../index.html" class="hover:text-brand-acc transition-colors">devwardiman.my.id</a>
+            <span>/</span>
+            <span class="text-emerald-400">era-analog</span>
+            <span class="inline-flex items-center gap-1.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              02 · Vigenère
+            </span>
+          </div>
+          <div class="flex flex-col items-start gap-2">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-brand-tx">
+              Simulator Vigenère Cipher
+            </h1>
+            <button
+              type="button"
+              @click="showDrawer = true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-sans font-semibold text-xs bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span>Info Lengkap Cara Kerja</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <p class="text-sm text-brand-mut max-w-2xl">
+            Sandi substitusi polialfabetik yang menggunakan <strong class="text-emerald-300 font-medium">kata kunci berulang</strong>.
+            Setiap huruf digeser dengan nilai berbeda sesuai huruf kunci pada posisinya, sehingga kebal terhadap brute-force 25 kunci.
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="inline-flex p-1 rounded-xl bg-brand-panel card-border self-start shrink-0">
+        <button
+          @click="mode = 'encrypt'"
+          :class="mode === 'encrypt' ? 'bg-emerald-500 text-slate-950 font-semibold shadow-sm' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-4 py-2 rounded-lg text-sm font-mono whitespace-nowrap transition-all cursor-pointer"
+        >
+          Enkripsi (+kᵢ)
+        </button>
+        <button
+          @click="mode = 'decrypt'"
+          :class="mode === 'decrypt' ? 'bg-amber-400 text-slate-950 font-semibold shadow-sm' : 'text-brand-mut hover:text-brand-tx'"
+          class="px-4 py-2 rounded-lg text-sm font-mono whitespace-nowrap transition-all cursor-pointer"
+        >
+          Dekripsi (-kᵢ)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playground -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Key, Input & Output -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Keyword Control -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-brand-mut">Kata Kunci (Key)</span>
+              <p class="text-xs text-brand-mut mt-0.5">Hanya huruf A–Z yang dipakai sebagai pergeseran berulang.</p>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-md bg-brand-panel2 text-brand-acc border border-white/10">
+              Panjang: {{ cleanKey.length }}
+            </span>
+          </div>
+
+          <input
+            type="text"
+            v-model="rawKey"
+            placeholder="Masukkan kata kunci (misal: KUNCI)"
+            class="w-full bg-brand-panel2 rounded-xl px-3.5 py-2.5 font-mono text-sm uppercase tracking-widest text-brand-acc placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-brand-acc/60"
+          />
+
+          <!-- Key Shift Badges -->
+          <div v-if="cleanKey.length > 0" class="flex flex-wrap gap-1.5">
+            <span
+              v-for="(ch, idx) in cleanKey.split('')"
+              :key="idx"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-brand-panel2 border border-white/10 font-mono text-xs"
+            >
+              <span class="text-brand-tx font-bold">{{ ch }}</span>
+              <span class="text-brand-mut">({{ alphabetIndex(ch) }})</span>
+            </span>
+          </div>
+          <div v-else class="text-xs font-mono text-amber-400">
+            Masukkan minimal 1 huruf A–Z agar enkripsi/dekripsi berjalan.
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="preset in keyPresets"
+                :key="preset"
+                @click="rawKey = preset"
+                :class="cleanKey === preset ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-semibold' : 'border-white/10 bg-brand-panel2 text-brand-mut hover:text-brand-tx'"
+                class="px-2.5 py-1 rounded-md border text-xs font-mono transition-colors cursor-pointer"
+              >
+                {{ preset }}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs text-brand-mut">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" v-model="preserveCase" class="accent-[#C6FF4A] rounded" />
+                <span>Pertahankan huruf besar/kecil</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" v-model="keepNonLetters" class="accent-[#C6FF4A] rounded" />
+                <span>Pertahankan simbol</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+              {{ mode === 'encrypt' ? 'Input Plaintext (Teks Asli)' : 'Input Ciphertext (Teks Sandi)' }}
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                @click="loadSample"
+                class="text-xs font-mono text-brand-mut hover:text-brand-acc transition-colors cursor-pointer"
+              >
+                Contoh
+              </button>
+              <button
+                @click="inputText = ''"
+                class="text-xs font-mono text-brand-mut hover:text-brand-tx transition-colors cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+          <textarea
+            v-model="inputText"
+            rows="4"
+            placeholder="Ketik pesan Anda di sini..."
+            class="w-full bg-brand-panel2 rounded-xl p-3.5 font-mono text-sm text-brand-tx placeholder-brand-mut/50 border border-white/10 focus:outline-none focus:border-brand-acc/60 resize-y"
+          ></textarea>
+          <div class="flex justify-between text-[11px] font-mono text-brand-mut">
+            <span>{{ inputText.length }} karakter</span>
+            <span>{{ letterCount(inputText) }} huruf (A-Z)</span>
+          </div>
+        </div>
+
+        <!-- Swap Action -->
+        <div class="flex justify-center -my-2 relative z-10">
+          <button
+            @click="swapAndFlip"
+            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-panel2 card-border hover:border-brand-acc/60 text-xs font-mono text-brand-tx hover:text-brand-acc transition-all cursor-pointer shadow-lg"
+            title="Pindahkan hasil ke input dan balikkan mode Enkripsi/Dekripsi"
+          >
+            <span>⇅</span>
+            <span>Jadikan Hasil sebagai Input &amp; Balik Mode</span>
+          </button>
+        </div>
+
+        <!-- Output Box (Vibrant Hero Card) -->
+        <div
+          :class="mode === 'encrypt' ? 'from-emerald-950/45 to-teal-950/35 border-emerald-500/30 backdrop-blur-[2px]' : 'from-amber-950/45 to-orange-950/35 border-amber-500/30 backdrop-blur-[2px]'"
+          class="bg-gradient-to-br rounded-2xl p-5 border space-y-2.5 shadow-lg"
+        >
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-mono uppercase tracking-wider text-white/90 font-semibold">
+              {{ mode === 'encrypt' ? 'Hasil Ciphertext (Teks Sandi)' : 'Hasil Plaintext (Teks Asli)' }}
+            </label>
+            <button
+              @click="copyOutput"
+              class="px-2.5 py-1 rounded-md bg-black/25 border border-white/20 hover:bg-black/40 text-xs font-mono text-white transition-colors cursor-pointer"
+            >
+              {{ copied ? 'Tersalin!' : 'Salin' }}
+            </button>
+          </div>
+          <div class="w-full min-h-[6.5rem] bg-black/25 rounded-xl p-3.5 font-mono text-sm text-white border border-white/15 whitespace-pre-wrap break-words select-all">
+            {{ outputText || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Math & Step-by-Step Inspector -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- Formula Card -->
+        <div class="bg-emerald-950/30 rounded-2xl p-5 border border-emerald-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-300 font-semibold">Aritmetika Modular</h2>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Z₂₆</span>
+          </div>
+
+          <div class="bg-black/30 rounded-xl p-3.5 font-mono text-xs space-y-2 border border-emerald-500/15">
+            <div :class="mode === 'encrypt' ? 'text-emerald-300 font-semibold' : 'text-brand-mut'">
+              <span class="opacity-70">Enkripsi:</span> E(xᵢ) = (xᵢ + kᵢ) mod 26
+            </div>
+            <div :class="mode === 'decrypt' ? 'text-amber-300 font-semibold' : 'text-brand-mut'">
+              <span class="opacity-70">Dekripsi:</span> D(yᵢ) = (yᵢ - kᵢ + 26) mod 26
+            </div>
+          </div>
+
+          <p class="text-xs text-emerald-100/75 leading-relaxed">
+            Berbeda dengan Caesar yang memakai satu nilai <code class="font-mono text-white">k</code>, Vigenère mengulang kata kunci sehingga huruf ke-<code class="font-mono text-white">i</code> memakai pergeseran <code class="font-mono text-white">kᵢ</code>. Simbol/spasi tidak menggeser posisi kunci.
+          </p>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] font-mono text-emerald-300/80">Key[i % len] → mod 26</span>
+
+          </div>
+        </div>
+
+        <!-- Character-by-Character Trace -->
+        <div class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">Jejak Langkah demi Langkah</h2>
+            <span class="text-[11px] font-mono text-brand-mut">{{ traceSteps.length }} huruf pertama</span>
+          </div>
+
+          <div v-if="traceSteps.length === 0" class="text-xs font-mono text-brand-mut py-6 text-center">
+            Masukkan teks dan kata kunci (A–Z) untuk melihat perhitungannya.
+          </div>
+
+          <div v-else class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+            <div
+              v-for="(step, idx) in traceSteps"
+              :key="idx"
+              @mouseenter="activeCell = { row: step.keyIdx, col: mode === 'encrypt' ? step.inIdx : step.outIdx }"
+              @mouseleave="activeCell = null"
+              class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand-panel2 border border-white/5 hover:border-brand-acc/40 font-mono text-xs transition-colors"
+            >
+              <div class="flex items-center gap-1.5">
+                <span class="w-6 h-6 rounded bg-white/5 flex items-center justify-center text-brand-tx font-bold">
+                  {{ step.inChar }}
+                </span>
+                <span class="text-brand-mut text-[11px]">+</span>
+                <span class="w-6 h-6 rounded bg-brand-live/15 text-brand-live flex items-center justify-center font-bold" title="Huruf kunci">
+                  {{ step.keyChar }}
+                </span>
+              </div>
+
+              <div class="text-brand-mut text-[11px]">
+                {{ step.formula }}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="w-6 h-6 rounded bg-brand-acc/15 text-brand-acc flex items-center justify-center font-bold">
+                  {{ step.outChar }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabula Recta (Vigenère Square) -->
+    <section class="bg-brand-panel rounded-2xl p-5 card-border space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-mono uppercase tracking-wider text-brand-mut">
+            Tabula Recta (Tabel Vigenère 26×26)
+          </h2>
+          <p class="text-xs text-brand-mut mt-0.5">
+            Baris = huruf kunci (<span class="text-brand-live font-mono">hijau</span>), Kolom = huruf plaintext (<span class="text-brand-tx font-mono">putih</span>), Pertemuan = huruf ciphertext (<span class="text-brand-acc font-mono">kuning</span>). Arahkan kursor ke jejak langkah atau sel tabel.
+          </p>
+        </div>
+        <span v-if="activeCell" class="text-xs font-mono text-brand-acc shrink-0">
+          Kunci {{ ALPHABET[activeCell.row] }}({{ activeCell.row }}) + Plain {{ ALPHABET[activeCell.col] }}({{ activeCell.col }}) → {{ ALPHABET[(activeCell.row + activeCell.col) % 26] }}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto pb-1">
+        <table class="w-full min-w-[680px] border-collapse font-mono text-[10px] text-center select-none">
+          <thead>
+            <tr>
+              <th class="p-1 text-brand-mut border-b border-r border-white/10">K\P</th>
+              <th
+                v-for="(colCh, cIdx) in ALPHABET.split('')"
+                :key="'h-' + cIdx"
+                :class="activeCell && activeCell.col === cIdx ? 'bg-white/15 text-brand-tx font-bold' : 'text-brand-mut'"
+                class="p-1 border-b border-white/10"
+              >
+                {{ colCh }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(rowCh, rIdx) in ALPHABET.split('')" :key="'r-' + rIdx">
+              <th
+                :class="activeCell && activeCell.row === rIdx ? 'bg-brand-live/20 text-brand-live font-bold' : 'text-brand-mut'"
+                class="p-1 border-r border-white/10"
+              >
+                {{ rowCh }}
+              </th>
+              <td
+                v-for="(colCh, cIdx) in ALPHABET.split('')"
+                :key="'c-' + rIdx + '-' + cIdx"
+                @mouseenter="activeCell = { row: rIdx, col: cIdx }"
+                @mouseleave="activeCell = null"
+                :class="cellClass(rIdx, cIdx)"
+                class="p-0.5 border border-white/[0.03] cursor-default transition-colors"
+              >
+                {{ ALPHABET[(rIdx + cIdx) % 26] }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bottom Prev / Next Navigation -->
+    <nav id="crypto-bottom-nav" aria-label="Navigasi Sebelumnya dan Berikutnya"></nav>
+
+    <!-- Slide-over Drawer: Cara Kerja di Balik Layar -->
+    <transition name="drawer-fade">
+      <div
+        v-if="showDrawer"
+        class="fixed inset-0 !mt-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        @click.self="showDrawer = false"
+      >
+        <aside class="w-full max-w-lg bg-brand-panel border-l border-white/10 h-dvh flex flex-col shadow-2xl">
+          <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-4 bg-brand-panel2 border-b border-white/10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                Vₖ
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-base font-bold text-brand-tx truncate">Cara Kerja Enkripsi &amp; Dekripsi Vigenère</h2>
+                <p class="text-xs text-brand-mut truncate">Substitusi Polialfabetik · Key[i % len] → mod 26</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="showDrawer = false"
+              class="w-8 h-8 rounded-lg hover:bg-white/10 text-brand-mut hover:text-brand-tx flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Tutup"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-brand-mut leading-relaxed">
+          <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+            <h3 class="font-semibold text-brand-tx">1. Mengulang Kata Kunci (Keystream)</h3>
+            <p class="text-xs">
+              Kata kunci (misal <code class="font-mono text-emerald-300">KUNCI</code>, panjang 5) diulang terus-menerus menggunakan indeks <code class="font-mono text-white">keyPos % key.length</code>.
+              Spasi dan tanda baca dilewati agar tidak menggeser sinkronisasi kunci.
+            </p>
+          </div>
+
+          <div class="bg-emerald-950/30 rounded-xl p-4 border border-emerald-500/25 space-y-2">
+            <h3 class="font-semibold text-emerald-300">2. Enkripsi: Caesar Berbeda di Tiap Posisi</h3>
+            <p class="text-xs text-emerald-100/80">
+              Setiap huruf plaintext <code class="font-mono text-white">xᵢ</code> digeser sejauh nilai huruf kunci <code class="font-mono text-white">kᵢ</code> (<code class="font-mono text-white">A=0..Z=25</code>):
+            </p>
+            <pre class="bg-black/40 rounded-lg p-3 font-mono text-xs text-emerald-300 overflow-x-auto">k = key[keyPos % key.length] - 65
+encrypted = ((x + k) % 26) + 65</pre>
+          </div>
+
+          <div class="bg-amber-950/30 rounded-xl p-4 border border-amber-500/25 space-y-2">
+            <h3 class="font-semibold text-amber-300">3. Dekripsi: Membalik Pergeseran Kunci</h3>
+            <p class="text-xs text-amber-100/80">
+              Penerima menggunakan kata kunci yang sama untuk mengurangi pergeseran <code class="font-mono text-white">kᵢ</code> (ditambah <code class="font-mono text-white">26</code> agar tidak negatif):
+            </p>
+            <pre class="bg-black/40 rounded-lg p-3 font-mono text-xs text-amber-300 overflow-x-auto">decrypted = ((y - k + 26) % 26) + 65</pre>
+          </div>
+
+          <div class="bg-brand-panel2 rounded-xl p-4 border border-white/10 space-y-2">
+            <h3 class="font-semibold text-brand-tx">4. Kelebihan &amp; Kelemahan Vigenère</h3>
+            <ul class="text-xs list-disc pl-4 space-y-1">
+              <li><strong class="text-emerald-300">Lebih kuat dari Caesar:</strong> Huruf yang sama bisa menghasilkan ciphertext berbeda.</li>
+              <li><strong class="text-amber-300">Kelemahan:</strong> Jika panjang kunci pendek dan teks panjang, pola berulang bisa dianalisis dengan metode <em>Kasiski</em> / <em>Index of Coincidence</em>.</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    function vigenereTransform(text, cleanKey, mode, preserveCase, keepNonLetters) {
+      if (!cleanKey) return text;
+      let out = '';
+      let keyPos = 0;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const code = ch.charCodeAt(0);
+
+        if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+          const isUpper = code >= 65 && code <= 90;
+          const base = isUpper ? 65 : 97;
+          const x = code - base;
+          const k = ALPHABET.indexOf(cleanKey[keyPos % cleanKey.length]);
+          const delta = mode === 'encrypt' ? k : (26 - k) % 26;
+          const shifted = (x + delta) % 26;
+          const res = String.fromCharCode(shifted + base);
+          out += (isUpper || preserveCase) ? res : res.toUpperCase();
+          keyPos++;
+        } else if (keepNonLetters) {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    createApp({
+      setup() {
+        const mode = ref('encrypt');
+        const rawKey = ref('KUNCI');
+        const inputText = ref('Halo, Vigenere! Pesan ini lebih aman.');
+        const preserveCase = ref(true);
+        const keepNonLetters = ref(true);
+        const copied = ref(false);
+        const activeCell = ref(null);
+        const showDrawer = ref(false);
+
+        const keyPresets = ['KUNCI', 'RAHASIA', 'KRIPTO', 'A'];
+
+        const cleanKey = computed(() =>
+          rawKey.value.toUpperCase().replace(/[^A-Z]/g, '')
+        );
+
+        const outputText = computed(() =>
+          vigenereTransform(inputText.value, cleanKey.value, mode.value, preserveCase.value, keepNonLetters.value)
+        );
+
+        const traceSteps = computed(() => {
+          if (!cleanKey.value) return [];
+          const steps = [];
+          let keyPos = 0;
+
+          for (let i = 0; i < inputText.value.length && steps.length < 16; i++) {
+            const upper = inputText.value[i].toUpperCase();
+            const inIdx = ALPHABET.indexOf(upper);
+            if (inIdx !== -1) {
+              const keyChar = cleanKey.value[keyPos % cleanKey.value.length];
+              const keyIdx = ALPHABET.indexOf(keyChar);
+              const delta = mode.value === 'encrypt' ? keyIdx : (26 - keyIdx) % 26;
+              const outIdx = (inIdx + delta) % 26;
+
+              steps.push({
+                inChar: upper,
+                inIdx,
+                keyChar,
+                keyIdx,
+                outChar: ALPHABET[outIdx],
+                outIdx,
+                formula: mode.value === 'encrypt'
+                  ? `(${inIdx} + ${keyIdx}) mod 26 = ${outIdx}`
+                  : `(${inIdx} - ${keyIdx} + 26) mod 26 = ${outIdx}`,
+              });
+              keyPos++;
+            }
+          }
+          return steps;
+        });
+
+        function alphabetIndex(ch) {
+          return ALPHABET.indexOf(ch);
+        }
+
+        function cellClass(rIdx, cIdx) {
+          if (!activeCell.value) return 'text-brand-mut/80';
+          const isRow = activeCell.value.row === rIdx;
+          const isCol = activeCell.value.col === cIdx;
+          if (isRow && isCol) return 'bg-brand-acc text-brand-bg font-bold';
+          if (isRow) return 'bg-brand-live/15 text-brand-live';
+          if (isCol) return 'bg-white/10 text-brand-tx';
+          return 'text-brand-mut/40';
+        }
+
+        function swapAndFlip() {
+          inputText.value = outputText.value;
+          mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+        }
+
+        function loadSample() {
+          rawKey.value = 'KUNCI';
+          if (mode.value === 'encrypt') {
+            inputText.value = 'Serang saat fajar! Bawa kunci rahasia.';
+          } else {
+            inputText.value = 'Cyecvo mncb pujcz! Lujc uohmk bkbkcsa.';
+          }
+        }
+
+        function letterCount(str) {
+          return (str.match(/[a-zA-Z]/g) || []).length;
+        }
+
+        async function copyOutput() {
+          if (!outputText.value) return;
+          try {
+            await navigator.clipboard.writeText(outputText.value);
+            copied.value = true;
+            setTimeout(() => { copied.value = false; }, 1500);
+          } catch (_) {
+            // Clipboard API mungkin tidak tersedia di konteks non-HTTPS
+          }
+        }
+
+        return {
+          ALPHABET,
+          mode,
+          rawKey,
+          cleanKey,
+          inputText,
+          preserveCase,
+          keepNonLetters,
+          copied,
+          activeCell,
+          showDrawer,
+          keyPresets,
+          outputText,
+          traceSteps,
+          alphabetIndex,
+          cellClass,
+          swapAndFlip,
+          loadSample,
+          letterCount,
+          copyOutput,
+        };
+      }
+    }).mount('#app');
+  </script>
+  <script src="nav.js?v=12"></script>
+</body>
+</html>
